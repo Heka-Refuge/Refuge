@@ -1,0 +1,658 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Refuge</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script>
+      // Avant le tout premier affichage : la Nuit OLED est appliquée tout de suite (pas de fondu du clair
+      // vers le noir à l'ouverture), et rien ne « glisse » tant que la fenêtre n'est pas montrée.
+      document.documentElement.classList.add("sans-transition");
+      try { if (localStorage.getItem("refuge.oled") === "oui") document.documentElement.classList.add("oled"); } catch {}
+      try { const t = parseFloat(localStorage.getItem("refuge.taille")); if (t) document.documentElement.style.setProperty("--echelle-texte", t); } catch {}
+    </script>
+    <script type="module" src="/main.js" defer></script>
+  </head>
+  <body class="panneau-ouvert">
+    <script>if (document.documentElement.classList.contains("oled")) document.body.classList.add("oled");</script>
+    <!-- Notre propre barre de titre, discrète, aux couleurs de Refuge -->
+    <div class="barre-titre" data-tauri-drag-region>
+      <div class="controles">
+        <button id="btn-reduire" type="button" aria-label="Réduire la fenêtre">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 12h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+        <button id="btn-plein-ecran" type="button" aria-label="Plein écran (F11)">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M5 9V5h4M15 5h4v4M19 15v4h-4M9 19H5v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+        <button id="btn-agrandir" type="button" aria-label="Agrandir la fenêtre">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
+        </button>
+        <button id="btn-fermer" class="fermer-fenetre" type="button" aria-label="Fermer Refuge">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>
+        </button>
+      </div>
+    </div>
+    <div class="cadre" id="cadre">
+      <aside class="panneau-gauche" id="panneau-gauche">
+        <button class="onglet onglet-gauche" id="onglet-gauche" type="button" aria-label="Afficher le calendrier" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="panneau-interieur">
+          <div class="panneau-contenu">
+            <section class="bloc" id="bloc-calendrier">
+              <h2 class="bloc-titre titre-action">
+                <span class="titre-texte">Calendrier</span>
+                <span class="actions-titre">
+                <button class="loupe" id="ouvrir-annee" type="button" aria-label="Mon année en un regard">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="5" cy="6" r="1.6" /><circle cx="10" cy="6" r="1.6" /><circle cx="15" cy="6" r="1.6" /><circle cx="20" cy="6" r="1.6" /><circle cx="5" cy="12" r="1.6" /><circle cx="10" cy="12" r="1.6" /><circle cx="15" cy="12" r="1.6" /><circle cx="20" cy="12" r="1.6" /><circle cx="5" cy="18" r="1.6" /><circle cx="10" cy="18" r="1.6" /><circle cx="15" cy="18" r="1.6" /></svg>
+                </button>
+                <button class="loupe" id="ouvrir-bilan" type="button" aria-label="Le bilan du mois">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V13M10 20V8M15 20v-5M20 20V5" /></svg>
+                </button>
+                <button class="loupe" id="ouvrir-recherche" type="button" aria-label="Rechercher dans mon journal (Ctrl+F)">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+                </button>
+                </span>
+              </h2>
+              <div class="mois">
+                <button class="fleche" id="mois-precedent" type="button" aria-label="Mois précédent">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+                <p class="titre-mois" id="titre-mois"></p>
+                <button class="fleche" id="mois-suivant" type="button" aria-label="Mois suivant">
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+              </div>
+              <div class="jours-semaine" aria-hidden="true">
+                <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+              </div>
+              <div class="grille-jours" id="grille-jours"></div>
+            </section>
+            <section class="bloc" id="bloc-pages-speciales">
+              <h2 class="bloc-titre">Pages spéciales</h2>
+              <button class="bouton-doux bouton-icone" id="ouvrir-envol" type="button" data-nom="La page qui s'envole">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 3.5l7 1.6-2.6 11.2-7-1.6z" /><path d="M14.4 4.4l-.6 2.6 2.6.6" /><path d="M3 18.5c2.2-.6 3.8-.6 5.6 0M5 21.5c2.2-.6 4-.6 6 0" /></svg>
+                La page qui s'envole
+              </button>
+              <div class="ligne-bouton">
+                <button class="bouton-doux bouton-icone" id="ouvrir-lettre" type="button" data-nom="Lettre à mon futur moi">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="2" /><path d="M4 7l8 6 8-6" /></svg>
+                  Lettre à mon futur moi
+                </button>
+                <button class="engrenage" id="ouvrir-liste-lettres" type="button" aria-label="Voir mes lettres scellées" data-nom="Mes lettres scellées">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5.5h12a1.5 1.5 0 0 1 1.5 1.5v8" /><rect x="3.5" y="8.5" width="14" height="10" rx="1.6" /><path d="M4 9.5l6.5 4.8 6.5-4.8" /></svg>
+                </button>
+              </div>
+              <button class="bouton-doux bouton-icone" id="ouvrir-vider" type="button" data-nom="Vider ma tête">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="14" r="3.5" /><circle cx="15.5" cy="9" r="4.5" /><circle cx="17" cy="17" r="2" /></svg>
+                Vider ma tête
+              </button>
+              <p class="nom-icone" id="nom-icone" aria-hidden="true"></p>
+            </section>
+          </div>
+        </div>
+      </aside>
+
+      <main class="page">
+        <header class="entete">
+          <p class="date" id="date"></p>
+          <div class="onglets-jour" id="onglets-jour"></div>
+          <button class="lien petit" id="lien-aujourdhui" type="button" hidden>Revenir à aujourd'hui</button>
+        </header>
+        <input class="titre-page" id="titre-page" type="text" maxlength="120" autocomplete="off" spellcheck="true" placeholder="Un titre, si tu veux…" aria-label="Titre de la page (facultatif)" />
+        <div class="lettre-arrivee" id="lettre-arrivee" hidden>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="2" /><path d="M4 7l8 6 8-6" /></svg>
+          <p id="lettre-arrivee-texte">Une lettre de toi t'attend.</p>
+          <button class="bouton-doux" id="lettre-arrivee-ouvrir" type="button">L'ouvrir</button>
+        </div>
+        <div
+          id="texte"
+          class="texte vide"
+          contenteditable="true"
+          spellcheck="true"
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Ta page du jour"
+        ><p><br /></p></div>
+      </main>
+
+      <aside class="panneau ouvert" id="panneau">
+        <button class="onglet" id="onglet" type="button" aria-label="Masquer le panneau" aria-expanded="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <div class="panneau-interieur">
+          <div class="panneau-contenu">
+            <section class="bloc" id="bloc-meteo">
+              <h2 class="bloc-titre titre-meteo">
+                <span class="titre-texte">Météo</span>
+                <span class="meteo" id="meteo">…</span>
+                <button class="changer-ville" id="changer-ville" type="button" aria-label="Changer de ville" hidden>
+                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor" /><path d="M12 6.8c-2.2 0-3.8 1.6-3.8 3.6 0 2.7 3.8 6.6 3.8 6.6s3.8-3.9 3.8-6.6c0-2-1.6-3.6-3.8-3.6z" fill="#fff" /><circle cx="12" cy="10.4" r="1.3" fill="currentColor" /></svg>
+                </button>
+              </h2>
+              <div class="ciel-du-jour" id="ciel-du-jour">
+                <span class="ciel-lune" id="ciel-lune"></span>
+                <div class="ciel-infos">
+                  <p class="ciel-phase" id="ciel-phase"></p>
+                  <p class="ciel-soleil" id="ciel-soleil"></p>
+                </div>
+              </div>
+              <form class="form-ville" id="form-ville" hidden>
+                <label for="ville">Ta ville, pour la météo du jour</label>
+                <div class="ligne-ville">
+                  <input id="ville" type="text" autocomplete="off" placeholder="Ex. : Lyon" />
+                  <button type="submit">OK</button>
+                  <button class="annuler-ville" id="annuler-ville" type="button" aria-label="Annuler"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button>
+                </div>
+              </form>
+            </section>
+
+            <section class="bloc" id="bloc-musiques">
+              <h2 class="bloc-titre titre-action">
+                En écrivant, j'écoutais
+                <button class="loupe" id="ajouter-musique" type="button" aria-label="Ajouter un titre à la main">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M12 6v12M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+                </button>
+              </h2>
+              <form class="form-musique" id="form-musique" hidden>
+                <input id="champ-musique" type="text" autocomplete="off" placeholder="Titre — Artiste" aria-label="Titre et artiste" />
+              </form>
+              <ul class="musiques" id="musiques"></ul>
+              <p class="vide" id="musiques-vide">Lance une musique, elle viendra se noter ici toute seule.</p>
+            </section>
+
+            <input id="choix-photo" type="file" accept="image/*" hidden />
+
+            <section class="bloc" id="bloc-speciales" hidden>
+              <h2 class="bloc-titre">Pages spéciales du jour</h2>
+              <div class="liste-speciales" id="liste-speciales"></div>
+            </section>
+
+            <!-- Catégories en plus (cachées par défaut, à ajouter en organisant les panneaux) -->
+            <section class="bloc" id="bloc-reve">
+              <h2 class="bloc-titre">Mon rêve de la nuit</h2>
+              <textarea class="champ-doux" id="champ-reve" rows="3" placeholder="Mon rêve de la nuit, avant qu'il ne s'efface…" aria-label="Mon rêve de la nuit"></textarea>
+            </section>
+
+            <section class="bloc" id="bloc-trois">
+              <h2 class="bloc-titre">Trois petites choses</h2>
+              <div class="trois-choses">
+                <input class="petite-chose" type="text" placeholder="Un bon moment d'aujourd'hui…" aria-label="Première petite chose" />
+                <input class="petite-chose" type="text" placeholder="Un deuxième, même minuscule…" aria-label="Deuxième petite chose" />
+                <input class="petite-chose" type="text" placeholder="Et un troisième ?" aria-label="Troisième petite chose" />
+              </div>
+            </section>
+
+            <section class="bloc humeur" id="bloc-humeur">
+              <h2 class="bloc-titre titre-action">
+                <span class="titre-humeur" id="titre-humeur">Comment te sens-tu ?</span>
+                <button class="loupe" id="ouvrir-fil-humeur" type="button" aria-label="Voir le fil de l'humeur de la journée" aria-expanded="false" hidden>
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>
+                </button>
+              </h2>
+              <ol class="fil-humeur" id="fil-humeur" hidden></ol>
+              <p class="humeur-choisie" id="humeur-choisie" aria-live="polite">Comment te sens-tu aujourd'hui&nbsp;?</p>
+              <div class="humeurs" id="humeurs" role="group" aria-label="Choisir l'humeur du jour"></div>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="photos" id="photos" hidden></div>
+
+    <button class="renard" id="renard" type="button" aria-label="Ouvrir les réglages" aria-expanded="false">
+      <svg viewBox="0 0 200 200" width="64" height="64" aria-hidden="true">
+        <g class="souffle">
+          <g class="pose-couche">
+          <ellipse cx="100" cy="132" rx="64" ry="42" fill="#C2552A" />
+          <g class="oreille oreille-g">
+            <path d="M66 92 C62 70 66 52 74 44 C86 54 96 70 98 84 Z" fill="#E0703A" />
+            <path d="M72 84 C70 70 72 60 76 54 C84 62 90 72 92 82 Z" fill="#F6C9A6" />
+          </g>
+          <g class="oreille oreille-d">
+            <path d="M134 92 C138 70 134 52 126 44 C114 54 104 70 102 84 Z" fill="#E0703A" />
+            <path d="M128 84 C130 70 128 60 124 54 C116 62 110 72 108 82 Z" fill="#F6C9A6" />
+          </g>
+          <path d="M100 70 C124 70 142 84 146 104 C150 124 132 140 100 146 C68 140 50 124 54 104 C58 84 76 70 100 70 Z" fill="#E0703A" />
+          <path d="M54 106 C64 112 80 116 92 128 L100 136 L108 128 C120 116 136 112 146 106 C148 126 130 142 100 147 C70 142 52 126 54 106 Z" fill="#FFF1DF" />
+          <g class="queue">
+            <path d="M164 120 C184 152 162 184 112 186 C76 188 44 174 38 154 C34 142 44 134 54 140 C70 158 100 166 128 160 C150 154 162 140 164 120 Z" fill="#E0703A" />
+            <path d="M38 154 C34 142 44 134 54 140 C62 148 70 154 80 158 C70 168 50 168 38 154 Z" fill="#FFF1DF" />
+          </g>
+          <circle cx="70" cy="118" r="6" fill="#F4A88A" />
+          <circle cx="130" cy="118" r="6" fill="#F4A88A" />
+          <g class="yeux-fermes">
+            <path d="M72 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round" />
+            <path d="M112 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round" />
+          </g>
+          <g class="yeux-ouverts">
+            <ellipse cx="80" cy="104" rx="5" ry="6" fill="#3A2A2A" />
+            <ellipse cx="120" cy="104" rx="5" ry="6" fill="#3A2A2A" />
+          </g>
+          <ellipse cx="100" cy="126" rx="6" ry="4.5" fill="#3A2A2A" />
+          </g>
+          <!-- Le renard assis, pour son petit tour sur lui-même -->
+          <g class="pose-assis">
+            <path d="M126 150 C162 146 182 170 158 186 C136 198 102 194 84 188 C106 186 132 184 144 174 C152 166 146 156 126 158 Z" fill="#E0703A" />
+            <path d="M84 188 C94 185 104 184 114 184 C108 192 96 194 84 188 Z" fill="#FFF1DF" />
+            <path d="M100 90 C126 90 142 128 138 168 C136 184 122 190 100 190 C78 190 64 184 62 168 C58 128 74 90 100 90 Z" fill="#E0703A" />
+            <path d="M100 102 C113 110 119 140 113 172 C109 182 91 182 87 172 C81 140 87 110 100 102 Z" fill="#FFF1DF" />
+            <rect x="82" y="154" width="13" height="36" rx="6.5" fill="#C2552A" />
+            <rect x="105" y="154" width="13" height="36" rx="6.5" fill="#C2552A" />
+            <ellipse cx="88.5" cy="189" rx="8" ry="4" fill="#FFF1DF" />
+            <ellipse cx="111.5" cy="189" rx="8" ry="4" fill="#FFF1DF" />
+            <g transform="translate(15,-30) scale(0.85)">
+              <path d="M66 92 C62 70 66 52 74 44 C86 54 96 70 98 84 Z" fill="#E0703A" />
+              <path d="M72 84 C70 70 72 60 76 54 C84 62 90 72 92 82 Z" fill="#F6C9A6" />
+              <path d="M134 92 C138 70 134 52 126 44 C114 54 104 70 102 84 Z" fill="#E0703A" />
+              <path d="M128 84 C130 70 128 60 124 54 C116 62 110 72 108 82 Z" fill="#F6C9A6" />
+              <path d="M100 70 C124 70 142 84 146 104 C150 124 132 140 100 146 C68 140 50 124 54 104 C58 84 76 70 100 70 Z" fill="#E0703A" />
+              <path d="M54 106 C64 112 80 116 92 128 L100 136 L108 128 C120 116 136 112 146 106 C148 126 130 142 100 147 C70 142 52 126 54 106 Z" fill="#FFF1DF" />
+              <circle cx="70" cy="118" r="6" fill="#F4A88A" />
+              <circle cx="130" cy="118" r="6" fill="#F4A88A" />
+              <ellipse cx="80" cy="104" rx="5" ry="6" fill="#3A2A2A" />
+              <ellipse cx="120" cy="104" rx="5" ry="6" fill="#3A2A2A" />
+              <ellipse cx="100" cy="126" rx="6" ry="4.5" fill="#3A2A2A" />
+            </g>
+          </g>
+        </g>
+      </svg>
+    </button>
+
+    <button class="patte" id="patte" type="button" aria-label="Ouvrir les réglages" hidden>
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <ellipse cx="12" cy="15.5" rx="4.6" ry="3.8" fill="currentColor" />
+        <circle cx="6.2" cy="10" r="2" fill="currentColor" />
+        <circle cx="9.7" cy="6.6" r="2" fill="currentColor" />
+        <circle cx="14.3" cy="6.6" r="2" fill="currentColor" />
+        <circle cx="17.8" cy="10" r="2" fill="currentColor" />
+      </svg>
+    </button>
+
+    <div class="reglages" id="reglages" role="dialog" aria-labelledby="titre-reglages" hidden>
+      <div class="reglages-entete">
+        <h2 id="titre-reglages">Réglages</h2>
+        <button class="fermer" id="fermer-reglages" type="button" aria-label="Fermer les réglages">
+          <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+        </button>
+      </div>
+      <section class="bloc">
+        <h3 class="bloc-titre">Mes panneaux</h3>
+        <button class="bouton-doux" id="ouvrir-disposition" type="button">Organiser mes panneaux</button>
+        <label class="case">
+          <input id="option-renard" type="checkbox" checked />
+          <span>Montrer le renard</span>
+        </label>
+        <label class="case">
+          <input id="option-mots" type="checkbox" />
+          <span>Mots du jour, en bas à droite de la page</span>
+        </label>
+        <label class="case" id="ligne-option-reve">
+          <input id="option-reve" type="checkbox" />
+          <span>Garder « Rêve de la nuit » affiché toute la journée</span>
+        </label>
+      </section>
+      <section class="bloc">
+        <h3 class="bloc-titre">Écriture</h3>
+        <label class="case">
+          <input id="option-plus-tard" type="checkbox" checked />
+          <span>Marquer une pause quand je reviens plus tard dans la journée</span>
+        </label>
+        <div class="taille-texte" role="radiogroup" aria-label="Taille du texte">
+          <span>Taille du texte</span>
+          <div class="choix-taille">
+            <button type="button" role="radio" data-taille="0.9" aria-checked="false">Petite</button>
+            <button type="button" role="radio" data-taille="1" aria-checked="true">Normale</button>
+            <button type="button" role="radio" data-taille="1.15" aria-checked="false">Grande</button>
+          </div>
+        </div>
+      </section>
+      <section class="bloc">
+        <h3 class="bloc-titre">Ambiance</h3>
+        <label class="case">
+          <input id="option-journee" type="checkbox" />
+          <span>Les couleurs suivent la journée</span>
+        </label>
+        <label class="case">
+          <input id="option-oled" type="checkbox" />
+          <span>Nuit OLED (noir profond)</span>
+        </label>
+        <label class="case">
+          <input id="option-veille" type="checkbox" />
+          <span>Écran de repos après 3 minutes sans bouger, avec le jardin du renard</span>
+        </label>
+      </section>
+      <section class="bloc">
+        <h3 class="bloc-titre">Sons doux</h3>
+        <label class="case"><input id="son-clavier" type="checkbox" /><span>Clavier feutré</span></label>
+        <label class="case"><input id="son-pluie" type="checkbox" /><span>Pluie</span></label>
+        <label class="case"><input id="son-feu" type="checkbox" /><span>Feu de cheminée</span></label>
+        <label class="volume">
+          <span>Volume</span>
+          <input id="son-volume" type="range" min="0" max="100" value="45" />
+        </label>
+      </section>
+      <section class="bloc">
+        <h3 class="bloc-titre">Mon journal</h3>
+        <button class="bouton-doux" id="creer-livre" type="button">Créer le livre de l'année (PDF)</button>
+        <button class="bouton-doux" id="page-en-image" type="button">La page du jour en image</button>
+        <button class="bouton-doux" id="ouvrir-dossier" type="button">Ouvrir le dossier de mon journal</button>
+        <div class="seconde-copie">
+          <p class="vide" id="seconde-copie-etat">Une deuxième copie de ton journal chaque jour, sur un disque externe par exemple.</p>
+          <div class="ligne-bouton">
+            <button class="bouton-doux" id="choisir-seconde-copie" type="button">Choisir un dossier…</button>
+            <button class="croix" id="retirer-seconde-copie" type="button" aria-label="Ne plus faire de deuxième copie" hidden><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button>
+          </div>
+        </div>
+      </section>
+      <section class="bloc">
+        <h3 class="bloc-titre">Aide</h3>
+        <button class="bouton-doux" id="revoir-visite" type="button">Revoir la visite guidée</button>
+        <p class="liens-aide">
+          <button class="lien-aide" id="lien-confidentialite" type="button">Confidentialité</button>
+          <span aria-hidden="true">·</span>
+          <button class="lien-aide" id="lien-auteur" type="button">Écrire à l'auteur</button>
+        </p>
+      </section>
+      <details class="raccourcis">
+        <summary>Raccourcis</summary>
+        <dl>
+          <dt><kbd>Ctrl</kbd> <kbd>F</kbd></dt><dd>chercher dans mon journal</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>M</kbd></dt><dd>surligner (retrouvé dans le bilan du mois)</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>Z</kbd> · <kbd>Y</kbd></dt><dd>revenir en arrière, refaire</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>H</kbd></dt><dd>écran de repos, pour cacher ma page</dd>
+          <dt><kbd>F11</kbd></dt><dd>plein écran</dd>
+          <dt><kbd>Win</kbd> <kbd>H</kbd></dt><dd>dicter au lieu d'écrire</dd>
+          <dt>Clic droit</dt><dd>sur une catégorie : version petite ou grande</dd>
+        </dl>
+      </details>
+      <p class="a-propos">Ton journal reste sur ce PC, même si tu désinstalles Refuge.<br />Refuge Journal 1.0, par Héka<br />Météo : Open-Meteo.com (CC BY 4.0) · Fait avec Tauri et Three.js, logiciels libres (licence MIT)</p>
+    </div>
+
+    <!-- Un souvenir, quand il y en a un : une petite fenêtre à côté des panneaux -->
+    <aside class="fenetre-souvenir" id="bloc-souvenir" hidden>
+      <p class="souvenir-intro" id="souvenir-intro"></p>
+      <p class="souvenir-extrait" id="souvenir-extrait"></p>
+      <button class="lien petit" id="souvenir-relire" type="button">Relire cette page</button>
+      <button class="croix" id="fermer-souvenir" type="button" aria-label="Refermer le souvenir"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button>
+    </aside>
+    <p class="etat" id="etat" aria-live="polite"></p>
+    <!-- Organiser les panneaux, directement sur la page -->
+    <div class="barre-edition" id="barre-edition" hidden>
+      <p>Glisse une catégorie pour la déplacer · lâche-la au milieu d'une autre pour les superposer · fais glisser la ligne « Fixé en bas »</p>
+      <div class="barre-edition-boutons">
+        <button class="lien petit" id="base-edition" type="button">Disposition de base</button>
+        <button class="lien petit" id="copier-disposition" type="button">Copier ma disposition</button>
+        <button class="bouton-doux" id="terminer-edition" type="button">Terminé</button>
+      </div>
+    </div>
+    <div class="tiroir-categories" id="tiroir-categories" hidden>
+      <p class="tiroir-titre">Catégories en plus · glisse-les dans un panneau, ou clique sur le plus</p>
+      <div class="tiroir-liste" id="tiroir-liste"></div>
+      <p class="vide" id="tiroir-vide">Tout est déjà dans tes panneaux. Lâche une catégorie ici pour la ranger.</p>
+    </div>
+    <div class="repere-edition" id="repere-edition" hidden></div>
+    <p class="compteur-mots" id="compteur-mots" hidden></p>
+    <p class="petit-retour" id="petit-retour" aria-live="polite">
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L5 11l4 4" /><path d="M5 11h9a5 5 0 0 1 0 10h-2" /></svg>
+      <span class="petit-retour-texte"></span>
+    </p>
+
+    <div class="accueil" id="accueil" aria-live="polite">
+      <p id="phrase-accueil"></p>
+      <button class="bouton-doux accueil-lettre" id="accueil-lettre" type="button" hidden>Écrire la lettre</button>
+    </div>
+
+    <!-- Disposition des panneaux -->
+    <div class="voile disposition" id="disposition" role="dialog" aria-labelledby="titre-disposition" hidden>
+      <div class="disposition-boite">
+        <div class="disposition-entete">
+          <h2 id="titre-disposition">Organiser mes panneaux</h2>
+          <button class="croix" id="fermer-disposition" type="button" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <p class="vide">Glisse une catégorie pour la déplacer, d'un panneau à l'autre si tu veux. La croix la range dans les catégories en plus, juste en dessous. Tout ce qui est sous la ligne « Fixé en bas » reste collé en bas du panneau : fais glisser cette ligne pour choisir.</p>
+        <div class="maquette" id="maquette">
+          <div class="maquette-colonne" data-cote="gauche" aria-label="Panneau de gauche"></div>
+          <div class="maquette-page" aria-hidden="true">
+            <span class="maquette-date"></span>
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="maquette-colonne" data-cote="droite" aria-label="Panneau de droite"></div>
+        </div>
+        <div class="maquette-reserve-zone">
+          <p class="maquette-reserve-titre">Catégories en plus · glisse-les dans un panneau, ou clique sur le plus</p>
+          <div class="maquette-reserve" id="maquette-reserve"></div>
+        </div>
+        <button class="lien petit" id="reset-disposition" type="button">Revenir à la disposition de base</button>
+      </div>
+    </div>
+
+    <!-- Un petit avertissement avant de toucher à un jour passé -->
+    <div class="avertissement" id="avertissement" role="alertdialog" aria-labelledby="avertissement-texte" hidden>
+      <p id="avertissement-texte"></p>
+      <div class="avertissement-actions">
+        <button class="bouton-plein petit" id="avertissement-oui" type="button"></button>
+        <button class="lien" id="avertissement-non" type="button"></button>
+      </div>
+    </div>
+
+    <!-- Mes lettres scellées -->
+    <div class="voile liste-lettres" id="liste-lettres" role="dialog" aria-labelledby="titre-lettres" hidden>
+      <div class="disposition-boite lettres-boite">
+        <div class="disposition-entete">
+          <h2 id="titre-lettres">Mes lettres</h2>
+          <button class="croix" id="fermer-liste-lettres" type="button" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <div class="lettres-contenu" id="lettres-contenu"></div>
+      </div>
+    </div>
+
+    <!-- Mon année en un regard -->
+    <div class="voile annee" id="annee" role="dialog" aria-labelledby="titre-annee" hidden>
+      <div class="disposition-boite annee-boite">
+        <div class="disposition-entete">
+          <div class="annee-navigation">
+            <button class="fleche" id="annee-precedente" type="button" aria-label="Année précédente">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <h2 id="titre-annee"></h2>
+            <button class="fleche" id="annee-suivante" type="button" aria-label="Année suivante">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
+          <button class="lien petit" id="bilan-de-l-annee" type="button">Le bilan de l'année</button>
+          <button class="croix" id="fermer-annee" type="button" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <p class="vide annee-aide">Clique sur le nom d'un mois pour le feuilleter comme un carnet.</p>
+        <div class="annee-grille" id="annee-grille"></div>
+        <div class="annee-bulle" id="annee-bulle" hidden>
+          <img id="annee-bulle-photo" alt="" hidden />
+          <div>
+            <p class="annee-bulle-date" id="annee-bulle-date"></p>
+            <p class="annee-bulle-titre" id="annee-bulle-titre" hidden></p>
+            <p class="annee-bulle-texte" id="annee-bulle-texte"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Le bilan du mois -->
+    <div class="voile bilan" id="bilan" role="dialog" aria-labelledby="titre-bilan" hidden>
+      <div class="disposition-boite bilan-boite">
+        <div class="disposition-entete">
+          <div class="annee-navigation">
+            <button class="fleche" id="bilan-precedent" type="button" aria-label="Mois précédent">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+            <h2 id="titre-bilan"></h2>
+            <button class="fleche" id="bilan-suivant" type="button" aria-label="Mois suivant">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            </button>
+          </div>
+          <button class="croix" id="fermer-bilan" type="button" aria-label="Fermer">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <div class="bilan-contenu" id="bilan-contenu"></div>
+      </div>
+    </div>
+
+    <!-- Recherche -->
+    <div class="voile recherche" id="recherche" role="dialog" aria-label="Rechercher dans mon journal" hidden>
+      <div class="recherche-boite">
+        <div class="recherche-champ">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4 4" /></svg>
+          <input id="champ-recherche" type="search" placeholder="Chercher un mot, un lieu, un prénom…" autocomplete="off" />
+          <button class="fermer" id="fermer-recherche" type="button" aria-label="Fermer la recherche">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
+          </button>
+        </div>
+        <div class="resultats" id="resultats"></div>
+      </div>
+    </div>
+
+    <!-- La page qui s'envole -->
+    <div class="speciale envol" id="envol" role="dialog" aria-label="La page qui s'envole" hidden>
+      <p class="speciale-mention">La page qui s'envole · rien n'est gardé, sauf si tu le décides</p>
+      <div class="envol-zone" id="envol-zone">
+        <textarea id="envol-texte" placeholder="Écris sans te relire…" aria-label="Texte qui s'envole"></textarea>
+      </div>
+      <div class="speciale-actions">
+        <button class="lien discret" id="envol-garder" type="button">Garder</button>
+        <button class="lien discret" id="envol-partir" type="button">Laisser partir</button>
+      </div>
+    </div>
+
+    <!-- Lettre à mon futur moi -->
+    <div class="speciale lettre" id="lettre" role="dialog" aria-label="Lettre à mon futur moi" hidden>
+      <div class="feuille">
+        <p class="speciale-mention">Lettre à mon futur moi</p>
+        <textarea id="lettre-texte" placeholder="Cher moi du futur…" aria-label="Ta lettre"></textarea>
+        <div class="lettre-delai" role="group" aria-label="À ouvrir dans">
+          <span>À ouvrir dans</span>
+          <button type="button" class="puce" data-mois="1">1 mois</button>
+          <button type="button" class="puce" data-mois="6">6 mois</button>
+          <button type="button" class="puce choisie" data-mois="12">1 an</button>
+          <button type="button" class="puce" data-mois="60">5 ans</button>
+          <button type="button" class="puce" data-mois="surprise">Un jour, peut-être…</button>
+        </div>
+        <div class="speciale-actions">
+          <button class="bouton-plein" id="lettre-sceller" type="button">Sceller la lettre</button>
+          <button class="lien" id="lettre-annuler" type="button">Plus tard</button>
+        </div>
+      </div>
+      <p class="lettre-scellee" id="lettre-scellee" hidden></p>
+    </div>
+
+    <!-- Lecture d'une lettre arrivée -->
+    <div class="speciale lecture" id="lecture-lettre" role="dialog" aria-label="Une lettre de toi" hidden>
+      <div class="feuille">
+        <p class="speciale-mention" id="lecture-entete"></p>
+        <div class="lecture-texte" id="lecture-texte"></div>
+        <div class="speciale-actions">
+          <button class="croix" id="lecture-fermer" type="button" aria-label="Refermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Vider ma tête -->
+    <div class="speciale vider" id="vider" role="dialog" aria-label="Vider ma tête" hidden>
+      <p class="speciale-mention" id="vider-mention">Vider ma tête · une pensée, Entrée, et elle s'envole</p>
+      <div class="nuages" id="nuages"></div>
+      <button class="ramener-bulle" id="ramener-bulle" type="button">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 7L5 11l4 4" /><path d="M5 11h9a5 5 0 0 1 0 10h-2" /></svg>
+        <span class="ramener-texte">Ramener la bulle</span>
+      </button>
+      <div class="vider-saisie">
+        <input id="vider-texte" type="text" placeholder="Ce qui te trotte dans la tête…" autocomplete="off" aria-label="Une pensée" />
+        <button class="croix" id="vider-fermer" type="button" aria-label="Refermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button>
+      </div>
+    </div>
+
+    <!-- La rétrospective : feuilleter un mois comme un carnet -->
+    <div class="voile retro" id="retro" role="dialog" aria-labelledby="titre-retro" hidden>
+      <div class="retro-carnet">
+        <div class="retro-entete">
+          <h2 id="titre-retro"></h2>
+          <span class="retro-compteur" id="retro-compteur"></span>
+          <button class="croix" id="fermer-retro" type="button" aria-label="Fermer"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg></button>
+        </div>
+        <div class="retro-scene">
+          <button class="retro-fleche" id="retro-precedente" type="button" aria-label="Page précédente"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+          <article class="retro-page" id="retro-page"></article>
+          <button class="retro-fleche" id="retro-suivante" type="button" aria-label="Page suivante"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" /></svg></button>
+        </div>
+        <div class="retro-actions">
+          <button class="lien petit" id="retro-ouvrir" type="button">Ouvrir cette page</button>
+          <button class="lien petit" id="retro-image" type="button">En image</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Surligner un passage -->
+    <button class="outil-surligner" id="outil-surligner" type="button">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 4.5l5 5L10 19H5v-5z" /><path d="M4 21.5h16" /></svg>
+      <span class="outil-texte">Surligner</span>
+    </button>
+    <button class="outil-surligner outil-image" id="outil-image" type="button">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M20 16l-5-5-8 8" /></svg>
+      <span class="outil-texte">En image</span>
+    </button>
+
+    <!-- Écran de repos -->
+    <!-- La visite guidée : proposée au premier lancement, jamais obligatoire -->
+    <div class="visite" id="visite" hidden>
+      <div class="visite-fond" id="visite-fond"></div>
+      <div class="visite-trou" id="visite-trou"></div>
+      <div class="visite-carte" id="visite-carte" role="dialog" aria-modal="true" aria-labelledby="visite-titre">
+        <p class="visite-etape" id="visite-etape"></p>
+        <h3 class="visite-titre" id="visite-titre"></h3>
+        <p class="visite-texte" id="visite-texte"></p>
+        <div class="visite-actions">
+          <button class="lien-aide" id="visite-passer" type="button">Passer la visite</button>
+          <button class="bouton-doux principal" id="visite-suivant" type="button">Suivant</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="veille" id="veille" hidden>
+      <div class="veille-jardin" id="veille-jardin" aria-hidden="true"></div>
+      <div class="veille-renard" id="veille-renard">
+        <svg viewBox="0 0 200 200" width="120" height="120" aria-hidden="true">
+          <circle cx="156" cy="40" r="3" fill="#F2C49B" /><circle cx="40" cy="48" r="2" fill="#F2C49B" /><circle cx="168" cy="72" r="2" fill="#F2C49B" />
+          <ellipse cx="100" cy="132" rx="64" ry="42" fill="#C2552A" />
+          <path d="M66 92 C62 70 66 52 74 44 C86 54 96 70 98 84 Z" fill="#E0703A" />
+          <path d="M134 92 C138 70 134 52 126 44 C114 54 104 70 102 84 Z" fill="#E0703A" />
+          <path d="M100 70 C124 70 142 84 146 104 C150 124 132 140 100 146 C68 140 50 124 54 104 C58 84 76 70 100 70 Z" fill="#E0703A" />
+          <path d="M54 106 C64 112 80 116 92 128 L100 136 L108 128 C120 116 136 112 146 106 C148 126 130 142 100 147 C70 142 52 126 54 106 Z" fill="#FFF1DF" />
+          <path d="M164 120 C184 152 162 184 112 186 C76 188 44 174 38 154 C34 142 44 134 54 140 C70 158 100 166 128 160 C150 154 162 140 164 120 Z" fill="#E0703A" />
+          <path d="M38 154 C34 142 44 134 54 140 C62 148 70 154 80 158 C70 168 50 168 38 154 Z" fill="#FFF1DF" />
+          <path d="M72 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round" />
+          <path d="M112 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round" />
+          <ellipse cx="100" cy="126" rx="6" ry="4.5" fill="#3A2A2A" />
+        </svg>
+        <p>Le refuge veille.</p>
+      </div>
+    </div>
+
+    <div class="au-revoir" id="au-revoir" aria-live="polite">
+      <p id="mot-doux"></p>
+    </div>
+    <!-- Le livre de l'année : n'apparaît qu'à l'impression (enregistrer en PDF) -->
+    <div class="livre" id="livre" aria-hidden="true"></div>
+  </body>
+</html>

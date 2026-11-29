@@ -1,0 +1,5734 @@
+/* Refuge — ambiance « papier chaud » */
+:root {
+  /* Courbes de mouvement communes à toute l'app */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);       /* apparitions : part vite, se pose en douceur */
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);   /* ce qui se déplace à l'écran */
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);    /* panneaux, comme un tiroir d'iPhone */
+  --papier: #f6efe4;
+  --encre: #3a2f28;
+  --encre-douce: #8a7768;
+  --murmure: #ab9a88;
+  --terre-cuite: #d9774a;
+  --selection: #f2c49b;
+  --panneau: #ede2d1;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--papier);
+  color: var(--encre);
+}
+
+body {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  display: flex;
+  flex-direction: column;
+  animation: apparition 0.35s ease-out;
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+::selection {
+  background: var(--selection);
+}
+
+.cadre {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.page {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 56px 40px 0;
+  min-height: 0;
+}
+
+.entete {
+  margin-bottom: 28px;
+}
+
+.date {
+  margin: 0;
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.texte {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  outline: none;
+  overflow-y: auto;
+  color: var(--encre);
+  font-family: Georgia, Constantia, "Times New Roman", serif;
+  font-size: 19px;
+  line-height: 1.75;
+  padding: 0 4px 40px 0;
+  caret-color: var(--terre-cuite);
+  overflow-wrap: break-word;
+}
+
+.texte p {
+  margin: 0;
+}
+
+.texte h2 {
+  font-weight: normal;
+  font-size: 27px;
+  line-height: 1.4;
+  margin: 18px 0 6px;
+}
+
+.texte h3 {
+  font-weight: normal;
+  font-style: italic;
+  font-size: 22px;
+  line-height: 1.4;
+  margin: 14px 0 4px;
+}
+
+.texte ul {
+  margin: 4px 0;
+  padding-left: 26px;
+}
+
+.texte li::marker {
+  color: var(--terre-cuite);
+}
+
+/* Barre de défilement discrète */
+.texte::-webkit-scrollbar {
+  width: 8px;
+}
+.texte::-webkit-scrollbar-thumb {
+  background: #e3d5c2;
+  border-radius: 4px;
+}
+
+/* La photo du jour : en haut à droite, juste avant l'onglet */
+.cadre.avec-photo .page {
+  max-width: 920px;
+  padding-right: 210px;
+}
+
+/* Fixe en haut à droite : l'onglet passe par-dessus quand il s'ouvre */
+.photos {
+  position: fixed;
+  right: 48px;
+  top: 46px;
+  width: 150px;
+  height: 200px;
+  z-index: 4;
+}
+
+.polaroid {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 150px;
+  margin: 0;
+  padding: 8px 8px 28px;
+  --cadre: #e2d0b7; /* un ton plus foncé que la page */
+  border-radius: 5px;
+  background: var(--cadre);
+  box-shadow:
+    0 3px 12px rgba(120, 70, 40, 0.16),
+    0 1px 2px rgba(120, 70, 40, 0.12);
+  transform: rotate(3deg);
+  transform-origin: top right;
+  transition: transform 0.35s ease, box-shadow 0.35s ease;
+  user-select: none;
+}
+
+.polaroid:nth-child(2) {
+  top: 16px;
+  right: 14px;
+  transform: rotate(-4deg);
+}
+
+.polaroid:nth-child(3) {
+  top: 30px;
+  right: 4px;
+  transform: rotate(1deg);
+}
+
+.polaroid:hover {
+  transform: rotate(0deg) scale(2.2);
+  box-shadow: 0 10px 34px rgba(120, 70, 40, 0.22);
+  z-index: 10;
+}
+
+
+
+.polaroid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 60px;
+  border-radius: 2px;
+  background: #efe6da;
+  filter: sepia(0.12) saturate(0.95); /* une touche de chaleur */
+}
+
+/* Bord irrégulier : le masque est dessiné pour chaque photo (voir main.js) */
+.photo-cadre {
+  position: relative;
+  display: block;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* Les fixations : ruban, deux rubans, punaise, trombone ou coins photo */
+.fixation {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.fixation.ruban {
+  top: -8px;
+  left: 50%;
+  width: 52px;
+  height: 17px;
+  margin-left: -26px;
+  border-radius: 2px;
+  background: var(--teinte);
+  transform: rotate(var(--angle));
+}
+
+.fixation.deux-rubans {
+  inset: 0;
+}
+
+.fixation.deux-rubans::before,
+.fixation.deux-rubans::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 38px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--teinte);
+}
+
+.fixation.deux-rubans::before {
+  left: -12px;
+  transform: rotate(-38deg);
+}
+
+.fixation.deux-rubans::after {
+  right: -12px;
+  transform: rotate(38deg);
+}
+
+.fixation.punaise {
+  top: -5px;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #f3a77d, #c2552a 62%);
+  box-shadow: 1px 2px 3px rgba(80, 40, 20, 0.35);
+}
+
+.fixation.trombone {
+  top: -12px;
+  left: 16px;
+  color: #a5532e;
+  transform: rotate(var(--angle));
+}
+
+.fixation.trombone svg {
+  display: block;
+}
+
+.fixation.coins {
+  inset: 6px 6px 26px;
+  --coin: rgba(165, 83, 46, 0.75);
+  background:
+    linear-gradient(135deg, var(--coin) 0 8px, transparent 8px) top left / 14px 14px no-repeat,
+    linear-gradient(225deg, var(--coin) 0 8px, transparent 8px) top right / 14px 14px no-repeat,
+    linear-gradient(45deg, var(--coin) 0 8px, transparent 8px) bottom left / 14px 14px no-repeat,
+    linear-gradient(315deg, var(--coin) 0 8px, transparent 8px) bottom right / 14px 14px no-repeat;
+}
+
+/* La petite flèche pour changer de style, au survol */
+.changer-style {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  display: flex;
+  padding: 2px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s, color 0.2s;
+}
+
+.polaroid:hover .changer-style {
+  opacity: 1;
+}
+
+.changer-style:hover {
+  color: var(--terre-cuite);
+}
+
+.polaroid.introuvable img {
+  display: none;
+}
+
+.polaroid .retirer {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font: 9px "Segoe UI", system-ui, sans-serif;
+  color: var(--encre-douce);
+  background: none;
+  border: none;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+.polaroid:hover .retirer {
+  opacity: 1;
+}
+
+/* Petit message discret (seulement en cas de souci) */
+.etat {
+  position: fixed;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: 13px;
+  color: var(--encre-douce);
+  pointer-events: none;
+}
+
+.bas-panneau {
+  margin-top: auto;
+}
+
+.titre-photo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pied {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 20px;
+  font-size: 13px;
+  color: var(--encre-douce);
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.pied:hover,
+.pied:focus-within {
+  opacity: 1;
+}
+
+.etat.erreur {
+  color: #a8452a;
+}
+
+.lien {
+  font: inherit;
+  color: var(--encre-douce);
+  background: none;
+  border: none;
+  padding: 6px 4px;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.lien:hover {
+  color: var(--encre);
+}
+
+/* Le panneau de droite : météo, musique… */
+.panneau {
+  position: relative;
+  z-index: 60; /* au-dessus de l'accueil, pour se replier en même temps que la phrase */
+  width: 0;
+  flex-shrink: 0;
+  transition: width 0.3s var(--ease-drawer);
+}
+
+.panneau.ouvert {
+  width: 280px;
+}
+
+.panneau-interieur {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--panneau);
+}
+
+.panneau-contenu {
+  width: 280px;
+  padding: 56px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  height: 100%;
+  overflow-y: auto;
+}
+
+.onglet {
+  position: absolute;
+  left: -26px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 76px;
+  border: none;
+  border-radius: 12px 0 0 12px;
+  background: var(--panneau);
+  color: var(--encre-douce);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.onglet:hover {
+  color: var(--encre);
+}
+
+.onglet svg {
+  transition: transform 1s ease;
+  transform: rotate(180deg);
+}
+
+.panneau.ouvert .onglet svg {
+  transform: rotate(0deg);
+}
+
+.bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bloc-titre {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+/* Dans le panneau : un bandeau un peu plus foncé derrière chaque catégorie */
+.panneau .bloc-titre,
+.panneau-gauche .bloc-titre {
+  margin: 0 -28px 2px;
+  padding: 7px 28px;
+  background: #e2d4bf;
+  color: #6b5a4d;
+}
+
+/* Tout sur une ligne : icône, temps, température, ville */
+.meteo {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-family: Georgia, Constantia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+/* La météo s'installe dans le bandeau du titre, à droite de « Météo » */
+.titre-meteo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.titre-meteo .titre-texte {
+  flex-shrink: 0;
+}
+
+.titre-meteo .meteo {
+  flex: 1;
+  justify-content: flex-end;
+  text-transform: none;
+  letter-spacing: 0;
+  font-weight: normal;
+  font-size: 14px;
+  line-height: 1.2;
+  color: var(--encre);
+}
+
+.icone-meteo {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--terre-cuite);
+}
+
+.meteo .temps {
+  flex-shrink: 0;
+}
+
+.meteo .ville {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.form-ville {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.ligne-ville {
+  display: flex;
+  gap: 6px;
+}
+
+.ligne-ville input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid #d9c9b3;
+  border-radius: 8px;
+  background: var(--papier);
+  color: var(--encre);
+}
+
+.ligne-ville button {
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--terre-cuite);
+  color: #fff;
+  cursor: pointer;
+}
+
+.musiques {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.musiques .artiste {
+  color: var(--encre-douce);
+}
+
+/* Le titre prend toute la largeur ; la croix apparaît par-dessus, au survol */
+.musiques li {
+  position: relative;
+  display: block;
+}
+
+.titre-musique {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: var(--encre);
+  cursor: pointer;
+  transition: color 0.25s, text-shadow 0.25s;
+}
+
+.titre-musique:hover,
+.titre-musique:focus-visible {
+  color: var(--terre-cuite);
+  text-shadow: 0 0 12px rgba(217, 119, 74, 0.45);
+  outline: none;
+}
+
+.titre-musique:hover .artiste {
+  color: var(--terre-cuite);
+}
+
+.retirer-musique {
+  position: absolute;
+  right: 0;
+  top: 1px;
+  display: flex;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px var(--panneau);
+  background: var(--panneau);
+  padding: 0;
+  border: none;
+  color: #c9b49c;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.25s, color 0.25s;
+}
+
+.musiques li:hover .retirer-musique,
+.retirer-musique:focus-visible {
+  opacity: 1;
+}
+
+.retirer-musique:hover {
+  color: var(--terre-cuite);
+}
+
+.vide {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--encre-douce);
+}
+
+/* ---------- Passage d'un jour à l'autre, en fondu ---------- */
+.page,
+.panneau .panneau-contenu,
+.photos {
+  transition: opacity 0.14s ease;
+}
+
+body.changement-jour .page,
+body.changement-jour .panneau .panneau-contenu,
+body.changement-jour .photos {
+  opacity: 0;
+}
+
+/* ---------- La barre de titre maison ---------- */
+.barre-titre {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  z-index: 70;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.controles {
+  display: flex;
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+
+.barre-titre:hover .controles,
+.controles:focus-within {
+  opacity: 1;
+}
+
+.controles button {
+  width: 44px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  color: var(--encre-douce);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.controles button:hover {
+  background: rgba(80, 50, 30, 0.08);
+  color: var(--encre);
+}
+
+.controles .fermer-fenetre:hover {
+  background: var(--terre-cuite);
+  color: #fff;
+}
+
+/* ---------- Le panneau de gauche : le calendrier ---------- */
+.panneau-gauche {
+  position: relative;
+  z-index: 60;
+  width: 0;
+  flex-shrink: 0;
+  transition: width 0.3s var(--ease-drawer);
+}
+
+.panneau-gauche.ouvert {
+  width: 280px;
+}
+
+.onglet-gauche {
+  left: auto;
+  right: -26px;
+  border-radius: 0 12px 12px 0;
+}
+
+.onglet-gauche svg {
+  transform: rotate(0deg);
+}
+
+.panneau-gauche.ouvert .onglet-gauche svg {
+  transform: rotate(180deg);
+}
+
+.mois {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.titre-mois {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-size: 16px;
+  text-transform: capitalize;
+}
+
+.fleche {
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.fleche:hover:not(:disabled) {
+  color: var(--encre);
+  background: var(--papier);
+}
+
+.fleche:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.jours-semaine,
+.grille-jours {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  text-align: center;
+}
+
+.jours-semaine span {
+  font-size: 11px;
+  color: var(--encre-douce);
+  padding-bottom: 4px;
+}
+
+.jour {
+  position: relative;
+  height: 38px;
+  padding: 0 0 8px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--encre);
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.jour:hover:not(:disabled) {
+  background: var(--papier);
+}
+
+.jour:disabled {
+  color: #b9aa98;
+  cursor: default;
+}
+
+.jour.aujourdhui {
+  font-weight: 700;
+  color: var(--terre-cuite);
+}
+
+.jour.selectionne {
+  background: var(--papier);
+  box-shadow: inset 0 0 0 1.5px var(--encre-douce);
+}
+
+/* Le petit point des jours écrits, couleur de l'humeur */
+.jour.ecrit::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 5px;
+  height: 5px;
+  margin-left: -2.5px;
+  border-radius: 50%;
+  background: var(--point, var(--terre-cuite));
+}
+
+.entete {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+/* Le renard et ses réglages suivent le panneau de gauche quand il s'ouvre */
+body .renard,
+body .patte,
+body .reglages {
+  transition: left 0.3s var(--ease-drawer), opacity 0.3s ease;
+}
+
+body.gauche-ouvert .renard {
+  left: 298px;
+}
+
+body.gauche-ouvert .patte {
+  left: 306px;
+}
+
+body.gauche-ouvert .reglages {
+  left: 298px;
+}
+
+/* Humeur du jour, en bas du panneau */
+.bloc.humeur {
+  margin-top: auto;
+}
+
+.humeurs {
+  display: flex;
+  gap: 10px;
+}
+
+.humeur-bouton {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #3a2f28;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background-clip: padding-box;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.25s, transform 0.25s, border-color 0.25s;
+}
+
+.humeur-bouton:hover,
+.humeur-bouton:focus-visible {
+  opacity: 0.9;
+  transform: scale(1.1);
+}
+
+.humeur-bouton[aria-pressed="true"] {
+  opacity: 1;
+  border-color: var(--encre);
+  transform: scale(1.12);
+}
+
+.humeur-choisie {
+  margin: 0;
+  /* Une seule ligne, hauteur fixe : rien ne bouge au survol. */
+  height: 1.5em;
+  white-space: nowrap;
+  transition: opacity 0.09s ease;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+.humeur-choisie.fondu {
+  opacity: 0;
+}
+
+.lien.petit {
+  align-self: flex-start;
+  font-size: 12px;
+  padding: 2px 0;
+}
+
+#photo-a-ajouter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bouton-doux {
+  align-self: flex-start;
+  font: inherit;
+  font-size: 14px;
+  padding: 8px 14px;
+  border: 1px solid #d9c9b3;
+  border-radius: 8px;
+  background: var(--papier);
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.bouton-doux:hover {
+  border-color: var(--terre-cuite);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.case input {
+  accent-color: var(--terre-cuite);
+  width: 16px;
+  height: 16px;
+}
+
+/* Le renard qui veille, en bas à gauche */
+.renard {
+  position: fixed;
+  z-index: 20;
+  left: 18px;
+  bottom: 14px;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  opacity: 0.95;
+  cursor: pointer;
+  transition: opacity 0.6s;
+}
+
+.renard:focus-visible,
+.patte:focus-visible,
+.fermer:focus-visible {
+  outline: 2px solid var(--terre-cuite);
+  outline-offset: 3px;
+}
+
+.renard.cache {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.renard svg {
+  display: block;
+  overflow: visible;
+}
+
+.renard .yeux-ouverts {
+  display: none;
+}
+
+.renard.eveille .yeux-ouverts,
+.renard.saute .yeux-ouverts,
+.renard:hover .yeux-ouverts {
+  display: inline;
+}
+
+.renard.eveille .yeux-fermes,
+.renard.saute .yeux-fermes,
+.renard:hover .yeux-fermes {
+  display: none;
+}
+
+/* La respiration anime le dessin entier (et non un groupe SVG) : la carte graphique s'en charge seule,
+   sans redessiner le renard à chaque image */
+.renard svg {
+  transform-origin: 50% 85%;
+  animation: souffle 4.5s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes souffle {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03, 1.045);
+  }
+}
+
+/* Au survol : les oreilles frétillent, la queue s'agite */
+.renard .oreille,
+.renard .queue {
+  transform-box: fill-box;
+}
+
+.renard .oreille {
+  transform-origin: 50% 100%;
+}
+
+.renard .queue {
+  transform-origin: 100% 0%;
+}
+
+.renard.saute .oreille-g,
+.renard:hover .oreille-g {
+  animation: oreille-g 1.2s ease-in-out infinite;
+}
+
+.renard.saute .oreille-d,
+.renard:hover .oreille-d {
+  animation: oreille-d 1.2s ease-in-out 0.15s infinite;
+}
+
+.renard.saute .queue,
+.renard:hover .queue {
+  animation: queue 0.9s ease-in-out infinite;
+}
+
+@keyframes oreille-g {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  70% { transform: rotate(-12deg); }
+  80% { transform: rotate(4deg); }
+}
+
+@keyframes oreille-d {
+  0%, 60%, 100% { transform: rotate(0deg); }
+  70% { transform: rotate(12deg); }
+  80% { transform: rotate(-4deg); }
+}
+
+@keyframes queue {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-6deg); }
+}
+
+/* Petit bond quand on revient, ou quand on clique dessus */
+.renard.coucou svg,
+.renard.saute svg {
+  animation: coucou 0.9s ease;
+}
+
+@keyframes coucou {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(-10px);
+  }
+  60% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-3px);
+  }
+}
+
+/* Les petites étoiles orange qui s'envolent au clic */
+.etincelle {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #f2a35a;
+  pointer-events: none;
+  animation: etincelle 1.3s ease-out forwards;
+}
+
+@keyframes etincelle {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), -70px) scale(0.4);
+  }
+}
+
+/* Si le renard est masqué, une petite empreinte garde l'accès aux réglages */
+.patte {
+  position: fixed;
+  z-index: 20;
+  left: 26px;
+  bottom: 22px;
+  padding: 6px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #c9b49c;
+  cursor: pointer;
+}
+
+.patte:hover {
+  color: var(--terre-cuite);
+}
+
+/* La fenêtre des réglages, qui s'ouvre au-dessus du renard */
+.reglages {
+  position: fixed;
+  z-index: 30;
+  left: 18px;
+  bottom: 92px;
+  width: 300px;
+  padding: 20px 22px 22px;
+  border-radius: 16px;
+  background: #fffaf3;
+  box-shadow: 0 12px 40px rgba(80, 50, 30, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: reglages 0.22s var(--ease-out);
+}
+
+@keyframes reglages {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reglages-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.reglages-entete h2 {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-weight: normal;
+  font-size: 21px;
+}
+
+.fermer {
+  display: flex;
+  padding: 6px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.fermer:hover {
+  color: var(--encre);
+  background: var(--papier);
+}
+
+.coche {
+  display: inline-flex;
+}
+
+/* La phrase d'accueil : bien visible à l'ouverture, puis elle se fond dans la page */
+.accueil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--papier);
+  pointer-events: none;
+  transition: background-color 1s ease, padding-right 0.3s var(--ease-drawer), padding-left 0.3s var(--ease-drawer);
+}
+
+/* Tant que le panneau est ouvert, la phrase se centre dans l'espace qui reste. */
+body.panneau-ouvert .accueil {
+  padding-right: 280px;
+}
+
+body.gauche-ouvert .accueil {
+  padding-left: 280px;
+}
+
+.accueil p {
+  margin: 0;
+  padding: 0 40px;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 26px;
+  color: var(--encre);
+  text-align: center;
+  animation: accueil 0.6s ease-out;
+  transition: opacity 1s ease;
+}
+
+@keyframes accueil {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.accueil.integree,
+.accueil.partie {
+  background-color: transparent;
+}
+
+.accueil.integree p {
+  opacity: 0.35;
+}
+
+.accueil.partie p {
+  opacity: 0;
+}
+
+/* ===================== Boutons communs ===================== */
+.bouton-icone {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+
+.bouton-plein {
+  font: inherit;
+  font-size: 15px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 10px;
+  background: var(--terre-cuite);
+  color: #fff;
+  cursor: pointer;
+}
+
+.bouton-plein:hover {
+  background: #c9673b;
+}
+
+kbd {
+  font: 12px "Segoe UI", system-ui, sans-serif;
+  padding: 1px 5px;
+  border: 1px solid #d9c9b3;
+  border-radius: 4px;
+}
+
+/* ===================== Lettre arrivée ===================== */
+.lettre-arrivee {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 0 24px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: var(--panneau);
+  color: var(--terre-cuite);
+}
+
+.lettre-arrivee p {
+  flex: 1;
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  color: var(--encre);
+}
+
+/* ===================== Souvenir ===================== */
+.souvenir-intro {
+  margin: 0;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.souvenir-extrait {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ===================== Recherche ===================== */
+.voile {
+  position: fixed;
+  inset: 0;
+  z-index: 66;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 80px 24px 24px;
+  background: rgba(246, 239, 228, 0.88);
+  animation: apparition 0.2s ease-out;
+}
+
+.recherche-boite {
+  width: 100%;
+  max-width: 640px;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.recherche-champ {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #fffaf3;
+  box-shadow: 0 8px 30px rgba(80, 50, 30, 0.12);
+  color: var(--encre-douce);
+}
+
+.recherche-champ input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: Georgia, Constantia, serif;
+  font-size: 18px;
+  color: var(--encre);
+}
+
+.resultats {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 20px;
+}
+
+.periode {
+  margin: 10px 0 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.carte {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 16px;
+  border: none;
+  border-radius: 12px;
+  background: #fffaf3;
+  text-align: left;
+  font: inherit;
+  color: var(--encre);
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.carte:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(80, 50, 30, 0.1);
+}
+
+.carte-texte {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.carte-date {
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.carte-extrait {
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.carte-extrait mark {
+  background: rgba(217, 119, 74, 0.25);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+
+.carte img {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.voir-plus {
+  align-self: center;
+}
+
+/* ===================== Pages spéciales (communes) ===================== */
+.speciale {
+  position: fixed;
+  inset: 0;
+  z-index: 66;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 56px 32px 32px;
+  background: var(--papier);
+  animation: apparition 0.35s ease-out;
+}
+
+.speciale-mention {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--encre-douce);
+  text-align: center;
+}
+
+.speciale-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+}
+
+/* La page qui s'envole : une teinte de fin de journée */
+.speciale.envol {
+  background: #ecdccb;
+}
+
+.envol-zone {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+}
+
+.envol-zone textarea,
+.feuille textarea {
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  font-family: Georgia, Constantia, serif;
+  font-size: 20px;
+  line-height: 1.8;
+  color: var(--encre);
+  caret-color: var(--terre-cuite);
+}
+
+/* Trois lignes : on écrit toujours sur la dernière, les anciennes s'envolent par le haut */
+/* Deux lignes : on écrit toujours sur la dernière, l'ancienne s'envole par le haut */
+.envol-zone textarea {
+  padding: 0;
+  height: 3.6em;
+  overflow: hidden;
+  transition: padding-top 0.35s ease;
+}
+
+.envol-zone textarea.glisse {
+  transition: transform 0.45s ease-out, padding-top 0.35s ease;
+}
+
+.envol-miroir {
+  position: absolute;
+  visibility: hidden;
+  pointer-events: none;
+  left: 0;
+  top: 0;
+  font-family: Georgia, Constantia, serif;
+  font-size: 20px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.envol-zone textarea::placeholder,
+.feuille textarea::placeholder {
+  color: var(--encre-douce);
+  font-style: italic;
+}
+
+.ligne-envolee {
+  position: absolute;
+  left: 0;
+  right: 0;
+  animation-timing-function: ease-out;
+  font-family: Georgia, Constantia, serif;
+  font-size: 20px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  color: var(--encre);
+  pointer-events: none;
+  animation: s-envoler 2.6s ease-out forwards;
+}
+
+@keyframes s-envoler {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0);
+    filter: blur(0);
+  }
+  25% {
+    opacity: 0.8;
+    transform: translate(calc(var(--derive, 30px) * 0.3), -40px);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--derive, 30px), -150px);
+    filter: blur(3px);
+  }
+}
+
+/* La lettre : une feuille posée sur la table */
+.feuille {
+  width: 100%;
+  max-width: 620px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 32px 36px;
+  border-radius: 6px;
+  background: #fbf3e7;
+  box-shadow: 0 10px 40px rgba(80, 50, 30, 0.15);
+  transition: transform 0.7s ease, opacity 0.7s ease;
+}
+
+.feuille textarea {
+  height: 14em;
+}
+
+.feuille.scellee {
+  transform: scale(0.3) translateY(60px);
+  opacity: 0;
+}
+
+.lettre-delai {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+.puce {
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  border: 1px solid #d9c9b3;
+  border-radius: 999px;
+  background: none;
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.puce.choisie {
+  border-color: var(--terre-cuite);
+  background: var(--terre-cuite);
+  color: #fff;
+}
+
+.lettre-scellee {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 22px;
+  text-align: center;
+}
+
+.lecture-texte {
+  font-family: Georgia, Constantia, serif;
+  font-size: 18px;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  max-height: 55vh;
+  overflow-y: auto;
+}
+
+/* Vider ma tête : des nuages de pensées */
+.speciale.vider {
+  justify-content: flex-start;
+}
+
+.nuages {
+  flex: 1;
+  width: 100%;
+  max-width: 900px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  align-items: center;
+  padding: 10px 0;
+}
+
+.nuage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 26px 22px;
+  border-radius: 48px;
+  background: var(--panneau);
+  transform-origin: top center;
+  transition: transform 0.5s, opacity 0.5s;
+}
+
+.nuage-date {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--encre-douce);
+}
+
+.bulles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  max-width: 760px;
+}
+
+.bulle {
+  position: relative;
+  font-family: Georgia, Constantia, serif;
+  font-size: calc(14px + var(--poids, 1) * 2px);
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  color: var(--encre);
+  cursor: pointer;
+  animation: bulle-arrive 0.8s cubic-bezier(0.2, 0.8, 0.3, 1.15);
+  transition: transform 0.2s var(--ease-out), box-shadow 0.2s ease;
+}
+
+.bulle.eclate {
+  animation: bulle-eclate 0.24s var(--ease-out) forwards;
+  pointer-events: none;
+}
+
+@keyframes bulle-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(110px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bulle-eclate {
+  to {
+    opacity: 0;
+    transform: scale(1.22);
+    filter: blur(2px);
+  }
+}
+
+.bulle.a-faire { --teinte-bulle: #f2c49b; }
+.bulle.inquietude { --teinte-bulle: #d8cfe0; }
+.bulle.idee { --teinte-bulle: #cfe0cc; }
+.bulle.autre { --teinte-bulle: #e9dac6; }
+
+/* En nuit OLED : des bulles sombres et feutrées, bien lisibles */
+.oled .bulle.a-faire { --teinte-bulle: #3b2417; }
+.oled .bulle.inquietude { --teinte-bulle: #2a2433; }
+.oled .bulle.idee { --teinte-bulle: #1f2c21; }
+.oled .bulle.autre { --teinte-bulle: #2a221d; }
+
+.vider-saisie {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  max-width: 620px;
+}
+
+.vider-saisie input {
+  flex: 1;
+  padding: 14px 18px;
+  border: none;
+  border-radius: 999px;
+  outline: none;
+  background: #fffaf3;
+  box-shadow: 0 6px 24px rgba(80, 50, 30, 0.1);
+  font-family: Georgia, Constantia, serif;
+  font-size: 17px;
+  color: var(--encre);
+}
+
+/* Proposition de lettre dans l'accueil */
+.accueil {
+  flex-direction: column;
+  gap: 18px;
+}
+
+.accueil-lettre {
+  pointer-events: auto;
+  align-self: center;
+}
+
+.accueil.partie .accueil-lettre {
+  display: none;
+}
+
+/* ===================== Écran de repos ===================== */
+.veille {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: #000;
+  animation: apparition 1.2s ease;
+  cursor: none;
+}
+
+.veille-renard {
+  position: absolute;
+  left: 40%;
+  top: 40%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: left 9s ease-in-out, top 9s ease-in-out;
+}
+
+.veille-renard p {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: #6f6359;
+}
+
+.veille-renard svg {
+  animation: souffle 4.5s ease-in-out infinite;
+  transform-origin: 50% 85%;
+}
+
+/* ===================== Nuit OLED ===================== */
+html.oled,
+body.oled {
+  --papier: #000;
+  --encre: #e6dccf;
+  --encre-douce: #a3968a;
+  --murmure: #6f6359;
+  --panneau: #0f0c0b;
+  --selection: rgba(217, 119, 74, 0.35);
+}
+
+body.oled .panneau .bloc-titre,
+body.oled .panneau-gauche .bloc-titre {
+  background: #1b1613;
+  color: #b9a99a;
+}
+
+body.oled .reglages,
+body.oled .recherche-champ,
+body.oled .carte,
+body.oled .vider-saisie input,
+body.oled .feuille {
+  background: #15110f;
+}
+
+body.oled .voile {
+  background: rgba(0, 0, 0, 0.88);
+}
+
+body.oled .speciale.envol {
+  background: #0c0806;
+}
+
+body.oled .polaroid {
+  --cadre: #2a211c;
+}
+
+body.oled .bouton-doux,
+body.oled .puce,
+body.oled .ligne-ville input,
+body.oled kbd {
+  border-color: #3a302a;
+}
+
+body.oled .jour:disabled {
+  color: #4a413a;
+}
+
+body.oled .texte::-webkit-scrollbar-thumb {
+  background: #2a2420;
+}
+
+body.oled .controles button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ===================== Petits ajouts ===================== */
+.titre-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.loupe {
+  display: flex;
+  margin: -4px -6px -4px 0;
+  padding: 4px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.loupe:hover {
+  color: var(--terre-cuite);
+}
+
+.ligne-meteo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.changer-ville {
+  flex-shrink: 0;
+  display: flex;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--terre-cuite);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.titre-meteo:hover .changer-ville,
+.changer-ville:focus-visible {
+  opacity: 1;
+}
+
+.liste-speciales {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.speciale-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--encre);
+  text-align: left;
+  cursor: pointer;
+}
+
+.speciale-item:hover {
+  color: var(--terre-cuite);
+}
+
+.speciale-item:disabled {
+  color: var(--encre-douce);
+  cursor: default;
+}
+
+.speciale-item svg {
+  flex-shrink: 0;
+  color: var(--terre-cuite);
+}
+
+.lien.discret {
+  opacity: 0.45;
+  text-decoration: none;
+  transition: opacity 0.25s;
+}
+
+.lien.discret:hover,
+.lien.discret:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+}
+
+/* Les bulles flottent librement dans leur nuage */
+.nuage {
+  position: relative;
+  width: 100%;
+  max-width: 860px;
+}
+
+.nuage .bulles {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: none;
+}
+
+.nuage .bulle {
+  position: absolute;
+  max-width: 260px;
+  translate: var(--rx, 0px) var(--ry, 0px);
+  transition: translate 0.7s cubic-bezier(0.2, 0.8, 0.3, 1), transform 0.2s;
+}
+
+.nuage .bulle > span {
+  display: block;
+  animation: flotter var(--duree, 7s) ease-in-out var(--delai, 0s) infinite alternate;
+}
+
+@keyframes flotter {
+  from {
+    transform: translate(0, 0);
+  }
+  to {
+    transform: translate(var(--fx, 4px), var(--fy, -6px));
+  }
+}
+
+/* ===================== Ajustements ===================== */
+/* Pas de barre de défilement visible dans les panneaux */
+.panneau-contenu {
+  scrollbar-width: none;
+}
+
+.panneau-contenu::-webkit-scrollbar {
+  display: none;
+}
+
+/* Les musiques défilent dans leur propre zone, avec une barre minimaliste */
+.musiques {
+  max-height: 11em;
+  overflow-y: auto;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 119, 104, 0.35) transparent;
+}
+
+.musiques::-webkit-scrollbar {
+  width: 3px;
+}
+
+.musiques::-webkit-scrollbar-thumb {
+  background: rgba(138, 119, 104, 0.35);
+  border-radius: 3px;
+}
+
+.musiques::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Une croix à la place des boutons « Refermer » */
+.croix {
+  display: flex;
+  padding: 8px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+  transition: color 0.2s, background-color 0.2s;
+}
+
+.croix:hover {
+  color: var(--terre-cuite);
+  background: rgba(217, 119, 74, 0.1);
+}
+
+.annuler-ville {
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  border: none;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.annuler-ville:hover {
+  color: var(--terre-cuite);
+}
+
+/* Pages spéciales du jour : libellé et heure sur la même ligne */
+.speciale-item {
+  font-size: 14px;
+  width: 100%;
+}
+
+.speciale-item .libelle {
+  flex: 1;
+  min-width: 0;
+}
+
+.speciale-item .heure {
+  flex-shrink: 0;
+  font-style: normal;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+/* Les pensées : de vraies petites bulles. Une teinte douce qui s'éclaire vers le haut,
+   un reflet léger en haut à gauche, un fin liseré de lumière et une ombre qui les fait flotter. */
+.nuage .bulle {
+  border: none;
+  border-radius: 999px;
+  padding: 9px 18px 10px;
+  background:
+    radial-gradient(42% 70% at 18% 12%, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0) 100%),
+    linear-gradient(175deg, color-mix(in srgb, var(--teinte-bulle) 72%, #fff) 0%, var(--teinte-bulle) 75%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.45),
+    inset 0 -2px 5px -3px color-mix(in srgb, var(--teinte-bulle) 70%, #6b4a36),
+    0 6px 16px -9px rgba(90, 55, 30, 0.38);
+}
+
+.nuage .bulle:hover {
+  transform: translateY(-2px) scale(1.035);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+    inset 0 -2px 5px -3px color-mix(in srgb, var(--teinte-bulle) 70%, #6b4a36),
+    0 10px 20px -9px rgba(90, 55, 30, 0.42);
+}
+
+.nuage .bulle:active {
+  transform: scale(0.97);
+}
+
+/* En nuit OLED : les mêmes bulles, en sourdine */
+.oled .nuage .bulle {
+  background:
+    radial-gradient(60% 90% at 22% 18%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 70%),
+    var(--teinte-bulle);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+
+/* Au clic : il se lève, s'assoit, fait un tour sur lui-même, puis se recouche */
+.renard.saute svg {
+  animation: none;
+}
+
+.renard .pose-couche,
+.renard .pose-assis {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+.renard .pose-assis {
+  opacity: 0;
+}
+
+.renard.saute .pose-couche {
+  animation: se-lever 1.7s ease-in-out;
+}
+
+.renard.saute .pose-assis {
+  animation: tourner 1.7s ease-in-out;
+}
+
+@keyframes se-lever {
+  0% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+  14% {
+    opacity: 0;
+    transform: scale(0.92, 1.18) translateY(-4px);
+  }
+  82% {
+    opacity: 0;
+    transform: scale(0.92, 1.18) translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes tourner {
+  0% {
+    opacity: 0;
+    transform: perspective(260px) translateY(10px) scale(1, 0.7) rotateY(0deg);
+  }
+  14% {
+    opacity: 1;
+    transform: perspective(260px) translateY(0) scale(1, 1) rotateY(0deg);
+  }
+  24% {
+    transform: perspective(260px) translateY(-3px) scale(1, 1) rotateY(0deg);
+  }
+  66% {
+    transform: perspective(260px) translateY(-3px) scale(1, 1) rotateY(-360deg);
+  }
+  80% {
+    opacity: 1;
+    transform: perspective(260px) translateY(0) scale(1, 1) rotateY(-360deg);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(260px) translateY(10px) scale(1.05, 0.7) rotateY(-360deg);
+  }
+}
+
+/* ===================== Disposition des panneaux ===================== */
+.reglages {
+  width: 320px;
+  max-height: calc(100vh - 120px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.reglages::-webkit-scrollbar {
+  display: none;
+}
+
+.masque-reglage {
+  display: none !important;
+}
+
+/* L'humeur se pose en bas du panneau seulement si elle est la dernière */
+.bloc.humeur {
+  margin-top: 0;
+}
+
+.disposition {
+  align-items: center;
+  padding-top: 40px;
+}
+
+.disposition-boite {
+  width: 100%;
+  max-width: 860px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px 28px 22px;
+  border-radius: 18px;
+  background: #fffaf3;
+  box-shadow: 0 16px 50px rgba(80, 50, 30, 0.18);
+}
+
+.oled .disposition-boite {
+  background: #15110f;
+}
+
+.disposition-entete {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.disposition-entete h2 {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-weight: normal;
+  font-size: 22px;
+}
+
+.maquette {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--papier);
+  box-shadow: inset 0 0 0 1px rgba(138, 119, 104, 0.18);
+}
+
+.maquette-colonne {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 380px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--panneau);
+  transition: box-shadow 0.2s;
+}
+
+.maquette-colonne.survol {
+  box-shadow: inset 0 0 0 1.5px var(--terre-cuite);
+}
+
+.maquette-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 14px;
+}
+
+.maquette-page span {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(138, 119, 104, 0.22);
+}
+
+.maquette-page .maquette-date {
+  width: 45%;
+  height: 6px;
+  margin-bottom: 10px;
+  background: rgba(138, 119, 104, 0.4);
+}
+
+.maquette-page span:nth-child(2) {
+  width: 80%;
+}
+
+.maquette-page span:nth-child(4) {
+  width: 60%;
+}
+
+.maquette-bloc {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 8px 8px 10px 10px;
+  border-radius: 8px;
+  background: #e8dcc9;
+  font-size: 11px;
+  color: #5a4a3e;
+  cursor: grab;
+  user-select: none;
+  transition: box-shadow 0.2s, opacity 0.2s;
+}
+
+.maquette-bloc:hover {
+  box-shadow: 0 4px 14px rgba(80, 50, 30, 0.12);
+}
+
+.maquette-bloc-titre {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* Les petites illustrations de chaque catégorie */
+.apercu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.apercu .trait {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(90, 74, 62, 0.25);
+}
+
+.apercu .trait.court { width: 55%; }
+.apercu .trait.moyen { width: 75%; }
+
+.apercu-grille {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.apercu-grille i {
+  height: 6px;
+  border-radius: 2px;
+  background: rgba(90, 74, 62, 0.16);
+}
+
+.apercu-grille i.point {
+  background: var(--terre-cuite);
+  opacity: 0.7;
+}
+
+.apercu-ligne {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.apercu-ligne svg {
+  flex-shrink: 0;
+  color: var(--terre-cuite);
+}
+
+.apercu-ligne .trait {
+  flex: 1;
+}
+
+.apercu-pastilles {
+  display: flex;
+  gap: 5px;
+}
+
+.apercu-pastilles i {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.oled .maquette-bloc {
+  background: #241d19;
+  color: #cdbfb2;
+}
+
+.maquette-bloc-titre span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.maquette-bloc.cache {
+  opacity: 0.4;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(138, 119, 104, 0.4);
+}
+
+.maquette-bloc.glisse {
+  opacity: 0.35;
+}
+
+.maquette-bloc button {
+  display: flex;
+  padding: 2px;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.maquette-bloc button:hover {
+  color: var(--terre-cuite);
+}
+
+.maquette-repere {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--terre-cuite);
+}
+
+/* Les calques (pages spéciales, recherche, disposition) partent en fondu */
+.speciale.en-fermeture,
+.voile.en-fermeture {
+  animation: disparition 0.32s ease forwards;
+}
+
+@keyframes disparition {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ===================== Avertissements et lettres ===================== */
+/* Au centre de l'écran, là où le regard se pose naturellement */
+.avertissement {
+  position: fixed;
+  z-index: 75;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(440px, calc(100vw - 48px));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px 22px;
+  border-radius: 14px;
+  background: #fffaf3;
+  box-shadow: 0 12px 40px rgba(80, 50, 30, 0.2);
+  animation: avertir 0.22s var(--ease-out);
+}
+
+.oled .avertissement {
+  background: #15110f;
+}
+
+@keyframes avertir {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 8px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+  }
+}
+
+.avertissement p {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.avertissement-actions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.bouton-plein.petit {
+  font-size: 14px;
+  padding: 8px 14px;
+}
+
+.ligne-bouton {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.ligne-bouton .bouton-doux {
+  flex: 1;
+  min-width: 0;
+}
+
+.engrenage {
+  display: flex;
+  align-items: center;
+  padding: 0 9px;
+  border: 1px solid #d9c9b3;
+  border-radius: 8px;
+  background: var(--papier);
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.engrenage:hover {
+  color: var(--terre-cuite);
+  border-color: var(--terre-cuite);
+}
+
+.oled .engrenage {
+  border-color: #3a302a;
+}
+
+.lettres-boite {
+  max-width: 520px;
+}
+
+.lettres-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 60vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.lettre-ligne {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--panneau);
+  font-size: 14px;
+}
+
+.lettre-ligne svg {
+  flex-shrink: 0;
+  color: var(--terre-cuite);
+}
+
+.lettre-ligne .lettre-infos {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lettre-ligne .lettre-quand {
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+}
+
+.lettre-ligne .lettre-ecrite {
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.form-musique input {
+  width: 100%;
+  font: inherit;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  padding: 7px 10px;
+  border: 1px solid #d9c9b3;
+  border-radius: 8px;
+  background: var(--papier);
+  color: var(--encre);
+}
+
+.oled .form-musique input {
+  border-color: #3a302a;
+}
+
+/* ===================== Titre du calendrier : petites actions ===================== */
+.actions-titre {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* ===================== Trois petites choses ===================== */
+.trois-choses {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.petite-chose {
+  width: 100%;
+  padding: 5px 0;
+  border: none;
+  border-bottom: 1px dashed rgba(138, 119, 104, 0.3);
+  outline: none;
+  background: transparent;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--encre);
+}
+
+.petite-chose::placeholder {
+  color: var(--encre-douce);
+  opacity: 0.8;
+}
+
+.petite-chose:focus {
+  border-bottom-color: var(--terre-cuite);
+}
+
+/* ===================== Réglages : volume ===================== */
+.volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.volume input {
+  flex: 1;
+  accent-color: var(--terre-cuite);
+}
+
+/* ===================== Mon année en un regard ===================== */
+.annee-boite {
+  position: relative;
+  max-width: 900px;
+}
+
+.annee-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.annee-navigation h2 {
+  margin: 0;
+  min-width: 140px;
+  text-align: center;
+  font-family: Georgia, Constantia, serif;
+  font-weight: normal;
+  font-size: 22px;
+}
+
+.annee-grille {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.annee-mois {
+  display: grid;
+  grid-template-columns: 84px repeat(31, 1fr);
+  align-items: center;
+  gap: 4px;
+}
+
+.annee-mois-nom {
+  font-size: 12px;
+  color: var(--encre-douce);
+  text-transform: capitalize;
+}
+
+.annee-jour {
+  width: 13px;
+  height: 13px;
+  justify-self: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(138, 119, 104, 0.14);
+  cursor: default;
+  transition: transform 0.15s;
+}
+
+.annee-jour.ecrit {
+  background: var(--point, var(--terre-cuite));
+  cursor: pointer;
+}
+
+.annee-jour.ecrit:hover,
+.annee-jour.ecrit:focus-visible {
+  transform: scale(1.5);
+  outline: none;
+}
+
+.annee-jour.aujourdhui {
+  box-shadow: 0 0 0 2px var(--papier), 0 0 0 3.5px var(--terre-cuite);
+}
+
+.annee-jour.futur {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(138, 119, 104, 0.15);
+}
+
+.annee-bulle {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  max-width: 320px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--panneau);
+  box-shadow: 0 10px 30px rgba(80, 50, 30, 0.18);
+  pointer-events: none;
+  animation: apparition 0.15s ease-out;
+}
+
+.annee-bulle img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.annee-bulle-date {
+  margin: 0 0 4px;
+  font-family: Georgia, Constantia, serif;
+  font-size: 18px;
+}
+
+.annee-bulle-texte {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--encre-douce);
+}
+
+/* ===================== Le bilan du mois ===================== */
+.bilan-boite {
+  max-width: 640px;
+}
+
+.bilan-contenu {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  max-height: 68vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.bilan-chiffres {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.bilan-chiffre {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--panneau);
+  text-align: center;
+}
+
+.bilan-chiffre strong {
+  display: block;
+  font-family: Georgia, Constantia, serif;
+  font-weight: normal;
+  font-size: 28px;
+  color: var(--terre-cuite);
+}
+
+.bilan-chiffre span {
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.bilan-titre {
+  margin: 0 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.bilan-humeurs {
+  display: flex;
+  height: 14px;
+  border-radius: 7px;
+  overflow: hidden;
+  background: rgba(138, 119, 104, 0.12);
+}
+
+.bilan-humeurs i {
+  height: 100%;
+}
+
+.bilan-legende {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.bilan-legende span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.bilan-souvenir {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.bilan-absurdes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.bilan-absurdes li::before {
+  content: "✦";
+  margin-right: 8px;
+  color: var(--terre-cuite);
+}
+
+/* ===================== L'ambiance qui suit la journée ===================== */
+html,
+body,
+.panneau-interieur {
+  transition: background-color 3s ease;
+}
+
+html.suit-journee.moment-matin:not(.oled) {
+  --papier: #f8f2e8;
+  --panneau: #efe6d7;
+}
+
+html.suit-journee.moment-soir:not(.oled) {
+  --papier: #f1e5d4;
+  --panneau: #e7d7c1;
+}
+
+html.suit-journee.moment-nuit:not(.oled) {
+  --papier: #e9dbc6;
+  --panneau: #dfccb2;
+  --encre-douce: #7d6a5b;
+}
+
+/* ===================== Le livre de l'année (impression) ===================== */
+.livre {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A5;
+    margin: 18mm 16mm;
+  }
+
+  body > *:not(.livre) {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+    height: auto;
+    display: block;
+  }
+
+  .livre {
+    display: block;
+    color: #2e2620;
+    font-family: Georgia, Constantia, serif;
+  }
+
+  .livre-couverture {
+    height: 170mm;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6mm;
+    text-align: center;
+    page-break-after: always;
+  }
+
+  .livre-couverture h1 {
+    margin: 0;
+    font-weight: normal;
+    font-size: 30pt;
+  }
+
+  .livre-couverture p {
+    margin: 0;
+    font-style: italic;
+    font-size: 13pt;
+    color: #8a7768;
+  }
+
+  .livre-mois {
+    page-break-before: always;
+    margin: 0 0 8mm;
+    font-weight: normal;
+    font-size: 20pt;
+    text-transform: capitalize;
+    color: #c2552a;
+  }
+
+  .livre-jour {
+    margin: 0 0 9mm;
+    page-break-inside: avoid;
+  }
+
+  .livre-jour h3 {
+    margin: 0 0 2mm;
+    font-weight: normal;
+    font-size: 11pt;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a7768;
+  }
+
+  .livre-jour p {
+    margin: 0 0 1.5mm;
+    font-size: 11pt;
+    line-height: 1.55;
+  }
+
+  .livre-jour img {
+    display: block;
+    max-width: 60%;
+    max-height: 70mm;
+    margin: 3mm 0;
+    padding: 2mm 2mm 6mm;
+    background: #e2d0b7;
+    transform: rotate(-1.5deg);
+  }
+
+  .livre-musiques {
+    font-style: italic;
+    font-size: 9pt !important;
+    color: #8a7768;
+  }
+}
+
+/* Le mot doux de la fermeture */
+.au-revoir {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--papier);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.au-revoir.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.au-revoir p {
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 24px;
+  color: var(--encre);
+  text-align: center;
+  padding: 0 40px;
+}
+
+/* ===================== Lot du 29 novembre ===================== */
+/* Des sections plus resserrées dans les deux panneaux */
+.panneau-contenu {
+  gap: 22px;
+}
+
+/* Les musiques : trois lignes visibles, le reste défile */
+.musiques {
+  max-height: calc(4.2em + 16px);
+  transition: mask-image 0.3s;
+}
+
+.musiques.deborde {
+  -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent);
+  mask-image: linear-gradient(to bottom, #000 70%, transparent);
+}
+
+/* Le fil de l'humeur */
+.loupe.actif {
+  color: var(--terre-cuite);
+}
+
+.fil-humeur {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  animation: apparait-doux 0.22s var(--ease-out);
+}
+
+.fil-humeur li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: Georgia, Constantia, serif;
+  font-size: 14px;
+  color: var(--encre);
+}
+
+.fil-heure {
+  min-width: 52px;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--encre-douce);
+}
+
+.fil-point {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #3a2f28;
+}
+
+.fil-point.vide-point {
+  border: 1.5px dashed var(--encre-douce);
+  opacity: 0.6;
+}
+
+@keyframes apparait-doux {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Ramener une bulle éclatée par erreur */
+.ramener-bulle {
+  position: absolute;
+  left: 50%;
+  bottom: 110px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 999px;
+  background: var(--panneau);
+  box-shadow: 0 6px 20px rgba(80, 50, 30, 0.12);
+  font-family: Georgia, Constantia, serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--encre-douce);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.35s, transform 0.35s, color 0.25s;
+}
+
+.ramener-bulle.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.ramener-bulle:hover {
+  color: var(--terre-cuite);
+}
+
+body.oled .ramener-bulle {
+  background: #1d1814;
+  box-shadow: none;
+}
+
+/* La barre des musiques n'apparaît qu'au survol de la catégorie */
+.musiques {
+  scrollbar-color: transparent transparent;
+}
+
+#bloc-musiques:hover .musiques {
+  scrollbar-color: rgba(138, 119, 104, 0.35) transparent;
+}
+
+.musiques::-webkit-scrollbar-thumb {
+  background: transparent;
+}
+
+#bloc-musiques:hover .musiques::-webkit-scrollbar-thumb {
+  background: rgba(138, 119, 104, 0.35);
+}
+
+/* Effacer un changement d'humeur : une croix ronde en bout de ligne */
+.effacer-fil {
+  margin-left: auto;
+  display: flex;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #c9b49c;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.25s, color 0.25s;
+}
+
+.fil-humeur li:hover .effacer-fil,
+.effacer-fil:focus-visible {
+  opacity: 1;
+}
+
+.effacer-fil:hover {
+  color: var(--terre-cuite);
+}
+
+/* Ctrl+Z : un petit mot discret qui confirme le retour en arrière */
+.petit-retour {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 90;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--panneau);
+  box-shadow: 0 6px 20px rgba(80, 50, 30, 0.12);
+  font-family: Georgia, Constantia, serif;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--encre-douce);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
+}
+
+.petit-retour.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.petit-retour svg {
+  color: var(--terre-cuite);
+}
+
+.petit-retour.refaire svg {
+  transform: scaleX(-1);
+}
+
+body.oled .petit-retour {
+  background: #1d1814;
+  box-shadow: none;
+}
+
+/* ===================== Lot « écriture » ===================== */
+/* Le titre de la page, facultatif : à peine visible tant qu'on ne s'en sert pas */
+.titre-page {
+  width: 100%;
+  margin: -14px 0 14px;
+  padding: 2px 0;
+  border: none;
+  outline: none;
+  background: none;
+  font-family: Georgia, Constantia, serif;
+  font-size: 24px;
+  color: var(--encre);
+}
+
+.titre-page::placeholder {
+  color: var(--encre-douce);
+  opacity: 0;
+  font-style: italic;
+  transition: opacity 0.4s;
+}
+
+.entete:hover + .titre-page::placeholder,
+.titre-page:hover::placeholder,
+.titre-page:focus::placeholder {
+  opacity: 0.45;
+}
+
+body.oled .titre-page {
+  color: inherit;
+}
+
+/* Le surlignage : un trait de surligneur posé à la main, un peu irrégulier */
+.texte mark {
+  color: inherit;
+  background-color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    rgba(240, 160, 105, 0) 0.6%,
+    rgba(240, 160, 105, 0.55) 2.2%,
+    rgba(240, 160, 105, 0.36) 6%,
+    rgba(240, 160, 105, 0.3) 70%,
+    rgba(240, 160, 105, 0.42) 94%,
+    rgba(240, 160, 105, 0.6) 97.5%,
+    rgba(240, 160, 105, 0) 99.4%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 78%;
+  background-position: 0 72%;
+  border-radius: 0.8em 0.3em 0.9em 0.35em;
+  padding: 0.05em 0.28em;
+  margin: 0 -0.18em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+body.oled .texte mark {
+  background-image: linear-gradient(
+    100deg,
+    rgba(217, 119, 74, 0) 0.6%,
+    rgba(217, 119, 74, 0.45) 2.2%,
+    rgba(217, 119, 74, 0.28) 6%,
+    rgba(217, 119, 74, 0.24) 70%,
+    rgba(217, 119, 74, 0.34) 94%,
+    rgba(217, 119, 74, 0.5) 97.5%,
+    rgba(217, 119, 74, 0) 99.4%
+  );
+}
+
+/* Les petits boutons flottants : surligner la sélection, garder une phrase */
+.outil-surligner {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--panneau);
+  box-shadow: 0 6px 18px rgba(80, 50, 30, 0.14);
+  font-family: Georgia, Constantia, serif;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--encre-douce);
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.25s, transform 0.25s, color 0.2s;
+}
+
+.outil-surligner.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+.outil-surligner svg {
+  color: var(--terre-cuite);
+  flex-shrink: 0;
+}
+
+.outil-surligner:hover {
+  color: var(--terre-cuite);
+}
+
+body.oled .outil-surligner {
+  background: #1d1814;
+  box-shadow: none;
+}
+
+/* La deuxième copie, dans les réglages */
+.seconde-copie {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.seconde-copie .vide {
+  overflow-wrap: anywhere;
+}
+
+/* Le titre dans la vue de l'année, la recherche et le livre */
+.annee-bulle-titre {
+  margin: 0 0 4px;
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--terre-cuite);
+}
+
+.carte-titre {
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+  font-style: italic;
+  color: var(--terre-cuite);
+}
+
+@media print {
+  .livre-titre {
+    margin: 0 0 3mm !important;
+    font-style: italic;
+    font-size: 12pt !important;
+    color: #b8643d;
+  }
+}
+
+/* ===================== Onglets du jour, pause « plus tard », OLED ===================== */
+/* Les onglets : discrets à côté de la date */
+.onglets-jour {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.onglet-jour {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 999px;
+  transition: background-color 0.25s;
+}
+
+.onglet-nom {
+  padding: 3px 10px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font-family: Georgia, Constantia, serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--encre-douce);
+  cursor: pointer;
+  outline: none;
+  transition: color 0.25s;
+}
+
+.onglet-jour:hover {
+  background: rgba(217, 119, 74, 0.08);
+}
+
+.onglet-jour.actif .onglet-nom {
+  color: var(--encre);
+  box-shadow: inset 0 -2px 0 var(--terre-cuite);
+  border-radius: 0;
+}
+
+.onglet-nom.renomme {
+  cursor: text;
+  color: var(--encre);
+  background: rgba(217, 119, 74, 0.1);
+  border-radius: 6px;
+  box-shadow: none;
+}
+
+.fermer-onglet {
+  display: flex;
+  width: 0;
+  padding: 0;
+  overflow: hidden;
+  border: none;
+  background: none;
+  color: #c9b49c;
+  cursor: pointer;
+  opacity: 0;
+  transition: width 0.25s, opacity 0.25s, color 0.2s, margin 0.25s;
+}
+
+.onglet-jour:hover .fermer-onglet,
+.fermer-onglet:focus-visible {
+  width: 12px;
+  margin-right: 8px;
+  opacity: 1;
+}
+
+.fermer-onglet:hover {
+  color: var(--terre-cuite);
+}
+
+.ajouter-onglet {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding: 4px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font-family: Georgia, Constantia, serif;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--encre-douce);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.3s, color 0.2s;
+}
+
+.entete:hover .ajouter-onglet,
+.onglets-jour.plusieurs .ajouter-onglet,
+.ajouter-onglet:focus-visible {
+  opacity: 0.7;
+}
+
+.ajouter-onglet:hover {
+  opacity: 1;
+  color: var(--terre-cuite);
+}
+
+.ajouter-onglet-texte {
+  max-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.35s ease, margin 0.35s ease;
+}
+
+.ajouter-onglet:hover .ajouter-onglet-texte {
+  max-width: 140px;
+  margin: 0 6px 0 4px;
+}
+
+.texte {
+  transition: opacity 0.13s ease;
+}
+
+body.changement-onglet .texte {
+  opacity: 0;
+}
+
+/* La pause « plus tard dans la journée » */
+.texte .separateur {
+  margin: 1.6em 0 0.9em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  user-select: none;
+  cursor: default;
+}
+
+.separateur-texte {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: Georgia, Constantia, serif;
+  font-size: 14px;
+  font-style: italic;
+  color: var(--encre-douce);
+  opacity: 0.7;
+}
+
+.separateur-texte::before,
+.separateur-texte::after {
+  content: "";
+  width: 46px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+}
+
+.reprendre {
+  padding: 2px 6px;
+  border: none;
+  background: none;
+  font-family: Georgia, Constantia, serif;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--terre-cuite);
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.25s;
+}
+
+.reprendre:hover {
+  opacity: 1;
+}
+
+/* OLED : une bascule nette derrière un voile uni */
+html.sans-transition *,
+html.sans-transition *::before,
+html.sans-transition *::after {
+  transition: none !important;
+}
+
+.voile-oled {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.voile-oled.visible {
+  opacity: 1;
+}
+
+/* Le bilan : ce que tu as surligné ce mois-ci */
+.bilan-surlignes {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bilan-surligne {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.6;
+  color: var(--encre);
+  cursor: pointer;
+}
+
+.bilan-surligne mark {
+  color: inherit;
+  background: linear-gradient(100deg, rgba(240, 160, 105, 0) 0.6%, rgba(240, 160, 105, 0.45) 2.5%, rgba(240, 160, 105, 0.3) 70%, rgba(240, 160, 105, 0.5) 97%, rgba(240, 160, 105, 0) 99.4%);
+  background-size: 100% 78%;
+  background-position: 0 72%;
+  background-repeat: no-repeat;
+  padding: 0 0.25em;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.bilan-surligne-date {
+  font-size: 11px;
+  font-style: normal;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.bilan-surligne:hover mark {
+  color: var(--terre-cuite);
+}
+
+@media print {
+  .livre-separateur {
+    margin: 4mm 0 !important;
+    text-align: center;
+    font-style: italic;
+    font-size: 9.5pt !important;
+    color: #8a7768;
+  }
+
+  #livre mark {
+    color: inherit;
+    background: #f7dcc5;
+    padding: 0 0.15em;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}
+
+/* ===================== Ajustements du 29 nov. midi ===================== */
+/* Trois petites choses : plus compactes, et posées en bas juste au-dessus de l'humeur */
+#bloc-trois {
+  gap: 4px;
+}
+
+#bloc-trois .trois-choses {
+  gap: 0;
+}
+
+#bloc-trois .petite-chose {
+  padding: 3px 0;
+  font-size: 14px;
+}
+
+/* « Nouvel onglet » : bien visible dès que la souris remonte vers le haut */
+body.souris-en-haut .ajouter-onglet,
+.entete:hover .ajouter-onglet,
+.ajouter-onglet:focus-visible {
+  opacity: 1;
+  padding: 4px 10px 4px 6px;
+  background: rgba(217, 119, 74, 0.1);
+  color: var(--terre-cuite);
+}
+
+body.souris-en-haut .ajouter-onglet-texte,
+.entete:hover .ajouter-onglet-texte {
+  max-width: 140px;
+  margin: 0 0 0 5px;
+}
+
+.ajouter-onglet {
+  transition: opacity 0.35s, color 0.2s, background-color 0.3s, padding 0.35s;
+}
+
+.ajouter-onglet:hover {
+  background: rgba(217, 119, 74, 0.18);
+}
+
+/* Mode concentration du plein écran : les panneaux se replient lentement */
+body.repli-doux .panneau,
+body.repli-doux .panneau-gauche {
+  transition: width 1.6s var(--ease-in-out);
+}
+
+/* ===================== Catégories en plus ===================== */
+.hors-moment {
+  display: none !important;
+}
+
+/* La réserve, sous la maquette */
+.disposition-boite {
+  max-height: 94vh;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.disposition-boite::-webkit-scrollbar {
+  display: none;
+}
+
+.maquette-reserve-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.maquette-reserve-titre {
+  margin: 0;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.maquette-reserve {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  min-height: 60px;
+  padding: 10px;
+  border-radius: 10px;
+  border: 1px dashed rgba(138, 119, 104, 0.35);
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.maquette-reserve.survol {
+  background: rgba(217, 119, 74, 0.06);
+  border-color: var(--terre-cuite);
+}
+
+.maquette-reserve .maquette-bloc.cache {
+  opacity: 0.85;
+}
+
+.maquette-reserve .vide {
+  grid-column: 1 / -1;
+  margin: auto;
+}
+
+/* Champs doux des catégories */
+.champ-doux,
+.champ-ligne {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--encre);
+}
+
+.champ-doux {
+  resize: none;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 250, 243, 0.55);
+  line-height: 1.5;
+}
+
+.champ-doux:focus {
+  background: rgba(255, 250, 243, 0.9);
+}
+
+.champ-ligne {
+  padding: 3px 0;
+  border-bottom: 1px dashed rgba(138, 119, 104, 0.3);
+}
+
+.champ-ligne:focus {
+  border-bottom-color: var(--terre-cuite);
+}
+
+.champ-doux::placeholder,
+.champ-ligne::placeholder {
+  color: var(--encre-douce);
+  opacity: 0.8;
+}
+
+.ligne-icone {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--encre-douce);
+}
+
+body.oled .champ-doux {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* Une question pour aujourd'hui */
+.question-du-jour {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--encre);
+  transition: opacity 0.18s;
+}
+
+.question-du-jour.fondu {
+  opacity: 0;
+}
+
+/* Le ciel du jour */
+.ciel-du-jour {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ciel-lune {
+  display: flex;
+  flex-shrink: 0;
+}
+
+.lune-ombre {
+  fill: rgba(138, 119, 104, 0.2);
+}
+
+.lune-claire {
+  fill: #f2dcae;
+}
+
+body.oled .lune-ombre {
+  fill: rgba(255, 255, 255, 0.08);
+}
+
+.ciel-infos p {
+  margin: 0;
+}
+
+.ciel-phase {
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+}
+
+.ciel-soleil {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  margin-top: 2px !important;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.soleil-ligne {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.soleil-ligne svg {
+  color: var(--terre-cuite);
+}
+
+.soleil-duree {
+  flex-basis: 100%;
+  font-style: italic;
+}
+
+/* Mots du jour */
+.mots-du-jour {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+/* Une minute pour respirer */
+.respiration {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 64px;
+}
+
+.respiration-bulle {
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #f6dcc6, #e9b48f);
+  transform: scale(0.55);
+  opacity: 0.8;
+}
+
+.respiration.en-cours .respiration-bulle {
+  animation: respirer 10s ease-in-out 6;
+}
+
+@keyframes respirer {
+  0% { transform: scale(0.55); }
+  40% { transform: scale(1); }
+  100% { transform: scale(0.55); }
+}
+
+.respiration-texte {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+/* Un moment d'écriture : le sablier */
+.sablier-zone {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  color: var(--encre-douce);
+}
+
+.sablier {
+  flex-shrink: 0;
+}
+
+.sable-haut,
+.sable-bas {
+  fill: #e9b48f;
+}
+
+.sable-haut {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0.04);
+}
+
+.sable-bas {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  transform: scaleY(0.96);
+}
+
+.sablier-zone.en-cours .sable-haut {
+  animation: sable-haut var(--duree-sable, 600s) linear forwards;
+}
+
+.sablier-zone.en-cours .sable-bas {
+  animation: sable-bas var(--duree-sable, 600s) linear forwards;
+}
+
+.sablier-zone.en-cours .sablier {
+  color: var(--terre-cuite);
+}
+
+@keyframes sable-haut {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(0.04); }
+}
+
+@keyframes sable-bas {
+  from { transform: scaleY(0.04); }
+  to { transform: scaleY(0.96); }
+}
+
+.sablier-choix {
+  display: flex;
+  gap: 6px;
+}
+
+.sablier-choix[hidden] {
+  display: none;
+}
+
+.sablier-texte {
+  flex: 1;
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+#sablier-stop {
+  padding: 4px;
+}
+
+/* ===================== Piles, sablier, mots du jour… ===================== */
+/* Plus de bande claire en faisant défiler trop loin (haut ou bas) */
+html,
+body {
+  overscroll-behavior: none;
+}
+
+.panneau-contenu,
+.texte,
+.liste-phrases,
+.nuages {
+  overscroll-behavior: contain;
+}
+
+/* Les piles : plusieurs catégories au même endroit, qui défilent à l'horizontale */
+.pile {
+  position: relative;
+  flex-shrink: 0;
+  margin: 0 -28px;
+  overflow: hidden;
+}
+
+.pile-piste {
+  display: flex;
+  align-items: stretch;
+  transition: transform 0.45s var(--ease-in-out);
+}
+
+.pile-piste > .bloc {
+  flex: 0 0 100%;
+  min-width: 0;
+  padding: 0 28px;
+  margin-top: 0 !important;
+}
+
+.pile-fleche {
+  position: absolute;
+  top: 3px;
+  z-index: 2;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: #6b5a4d;
+  opacity: 0.55;
+  cursor: pointer;
+  transition: opacity 0.2s, color 0.2s, background-color 0.2s;
+}
+
+.pile-fleche.gauche {
+  left: 2px;
+}
+
+.pile-fleche.droite {
+  right: 2px;
+}
+
+.pile-fleche:hover {
+  opacity: 1;
+  color: var(--terre-cuite);
+  background: rgba(255, 250, 243, 0.5);
+}
+
+.pile-pied {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.pile-points {
+  display: flex;
+  gap: 6px;
+}
+
+.pile-point {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: rgba(138, 119, 104, 0.3);
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+.pile-point.actif {
+  background: var(--terre-cuite);
+  transform: scale(1.2);
+}
+
+.pile-auto {
+  display: flex;
+  padding: 3px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--encre-douce);
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 0.2s, color 0.2s;
+}
+
+.pile-auto:hover,
+.pile-auto.actif {
+  opacity: 1;
+  color: var(--terre-cuite);
+}
+
+.pile.seule .pile-fleche,
+.pile.seule .pile-pied {
+  display: none;
+}
+
+body.oled .pile-fleche {
+  color: var(--encre-douce);
+}
+
+/* Dans la maquette : une pile, et la cible pour superposer */
+.maquette-pile {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1.5px dashed rgba(217, 119, 74, 0.55);
+  background: rgba(217, 119, 74, 0.05);
+}
+
+.maquette-pile-tete {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--terre-cuite);
+  cursor: grab;
+  user-select: none;
+}
+
+.maquette-pile-tete span {
+  flex: 1;
+}
+
+.maquette-pile-auto {
+  padding: 2px 7px;
+  border: 1px solid rgba(217, 119, 74, 0.4);
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.maquette-pile-auto.actif {
+  background: var(--terre-cuite);
+  border-color: var(--terre-cuite);
+  color: #fff;
+}
+
+.cible-superposer {
+  box-shadow: 0 0 0 2px var(--terre-cuite), 0 6px 18px rgba(217, 119, 74, 0.25) !important;
+}
+
+.maquette-pile.glisse {
+  opacity: 0.35;
+}
+
+/* La question écrite dans la page : discrète */
+.texte .question-page {
+  margin: 1.2em 0 0.4em;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--encre-douce);
+  opacity: 0.75;
+  user-select: none;
+  cursor: default;
+}
+
+@media print {
+  .livre-question {
+    margin: 3mm 0 1mm !important;
+    font-style: italic;
+    font-size: 9.5pt !important;
+    color: #8a7768;
+  }
+}
+
+/* Les mots du jour, en bas à droite, à l'opposé du renard */
+.compteur-mots {
+  position: fixed;
+  z-index: 15;
+  right: 28px;
+  bottom: 22px;
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--encre-douce);
+  opacity: 0.7;
+  pointer-events: none;
+  transition: right 0.3s var(--ease-drawer);
+}
+
+body.panneau-ouvert .compteur-mots {
+  right: 308px;
+}
+
+/* Un sablier plus vrai : bois, verre, sable qui coule */
+.sablier .verre {
+  fill: rgba(255, 252, 247, 0.55);
+}
+
+.sablier .verre-trait {
+  fill: none;
+  stroke: rgba(120, 90, 70, 0.45);
+  stroke-width: 0.9;
+}
+
+.sablier .reflet {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+  stroke-linecap: round;
+  opacity: 0.7;
+}
+
+.sablier .sable-haut,
+.sablier .sable-bas {
+  fill: url(#sablier-sable);
+}
+
+.sablier .filet {
+  stroke: #dd9f68;
+  stroke-width: 0.9;
+  stroke-dasharray: 1.4 1.6;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+.sablier-zone.en-cours .filet {
+  opacity: 1;
+  animation: filet 0.6s linear infinite;
+}
+
+@keyframes filet {
+  to { stroke-dashoffset: -3; }
+}
+
+body.oled .sablier .verre {
+  fill: rgba(255, 255, 255, 0.06);
+}
+
+body.oled .sablier .verre-trait {
+  stroke: rgba(255, 255, 255, 0.3);
+}
+
+
+/* ===================== Fixer des catégories en bas d'un panneau ===================== */
+.pousse-bas {
+  flex: 1 0 0;
+  min-height: 0;
+  margin: 0 0 -22px; /* pas d'écart en trop autour de l'espace vide */
+}
+
+.pousse-bas:last-child {
+  display: none;
+}
+
+.maquette-bas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+  padding: 4px 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--terre-cuite);
+  cursor: grab;
+  user-select: none;
+}
+
+.maquette-bas::before,
+.maquette-bas::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px dashed rgba(217, 119, 74, 0.55);
+}
+
+.maquette-bas.glisse {
+  opacity: 0.35;
+}
+
+/* ===================== Flèches des piles, haut des panneaux ===================== */
+.pile-fleche {
+  opacity: 0;
+}
+
+.pile:hover .pile-fleche {
+  opacity: 0.55;
+}
+
+.pile:hover .pile-fleche:hover {
+  opacity: 1;
+}
+
+/* Moins d'espace au-dessus de la première catégorie de chaque panneau */
+.panneau-contenu {
+  padding-top: 16px;
+}
+
+/* ===================== Mode « organiser mes panneaux » ===================== */
+body.edition .page,
+body.edition .photos,
+body.edition .renard,
+body.edition .compteur-mots {
+  opacity: 0.25;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+
+body.edition .bloc.hors-moment {
+  display: flex !important;
+}
+
+body.edition .panneau-contenu > .bloc,
+body.edition .pile-piste > .bloc {
+  position: relative;
+}
+
+.edition-outils {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 1.5px dashed rgba(217, 119, 74, 0.6);
+  border-radius: 6px;
+  background: rgba(246, 239, 228, 0.18);
+  cursor: grab;
+  transition: background-color 0.2s, border-color 0.2s;
+}
+
+.pile-piste > .bloc > .edition-outils {
+  inset: 0 22px;
+}
+
+.panneau-contenu > .bloc > .edition-outils {
+  inset: 0 -6px;
+}
+
+.edition-outils:hover {
+  background: rgba(217, 119, 74, 0.08);
+  border-color: var(--terre-cuite);
+}
+
+.edition-outils:active {
+  cursor: grabbing;
+}
+
+.edition-commandes {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: default;
+}
+
+.edition-taille {
+  display: flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: var(--papier);
+  box-shadow: 0 1px 4px rgba(80, 50, 30, 0.12);
+}
+
+.edition-taille button {
+  padding: 2px 9px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font-size: 10.5px;
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.edition-taille button.actif {
+  background: var(--terre-cuite);
+  color: #fff;
+}
+
+.edition-ranger {
+  display: flex;
+  padding: 5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--papier);
+  box-shadow: 0 1px 4px rgba(80, 50, 30, 0.12);
+  color: var(--encre-douce);
+  cursor: pointer;
+}
+
+.edition-ranger:hover {
+  color: var(--terre-cuite);
+}
+
+.pile-fleche,
+.pile-pied {
+  z-index: 4;
+}
+
+body.edition .pile .pile-fleche {
+  opacity: 0.7;
+}
+
+.glisse-edition {
+  opacity: 0.35;
+}
+
+.cible-superposer > .edition-outils,
+.pile.cible-superposer {
+  background: rgba(217, 119, 74, 0.14) !important;
+  border-color: var(--terre-cuite) !important;
+  box-shadow: 0 0 0 2px var(--terre-cuite);
+}
+
+/* La ligne « Fixé en bas », visible et déplaçable pendant l'organisation */
+body.edition .pousse-bas {
+  display: flex !important;
+  align-items: flex-end;
+  min-height: 34px;
+  margin-bottom: 0;
+}
+
+.edition-bas {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 0;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--terre-cuite);
+  cursor: grab;
+  user-select: none;
+}
+
+.edition-bas::before,
+.edition-bas::after {
+  content: "";
+  flex: 1;
+  border-top: 1.5px dashed rgba(217, 119, 74, 0.6);
+}
+
+/* Le repère qui montre où la catégorie va se poser */
+.repere-edition {
+  position: fixed;
+  z-index: 120;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--terre-cuite);
+  pointer-events: none;
+  box-shadow: 0 0 0 3px rgba(217, 119, 74, 0.18);
+}
+
+/* La barre du haut et le tiroir des catégories en plus */
+.barre-edition {
+  position: fixed;
+  z-index: 110;
+  top: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(560px, calc(100vw - 600px));
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--panneau);
+  box-shadow: 0 10px 30px rgba(80, 50, 30, 0.16);
+  text-align: center;
+  animation: apparait-doux 0.22s var(--ease-out);
+}
+
+.barre-edition p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--encre-douce);
+}
+
+.barre-edition-boutons {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tiroir-categories {
+  position: fixed;
+  z-index: 110;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(620px, calc(100vw - 600px));
+  min-width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px dashed rgba(138, 119, 104, 0.35);
+  background: var(--papier);
+  box-shadow: 0 10px 30px rgba(80, 50, 30, 0.12);
+  transition: border-color 0.2s, background-color 0.2s;
+  animation: apparait-doux 0.22s var(--ease-out);
+}
+
+.tiroir-categories.survol {
+  border-color: var(--terre-cuite);
+  background: #fbf3e9;
+}
+
+.tiroir-titre {
+  margin: 0;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.tiroir-liste {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.puce-tiroir {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 6px 5px 12px;
+  border-radius: 999px;
+  background: var(--panneau);
+  font-size: 13px;
+  color: var(--encre);
+  cursor: grab;
+  user-select: none;
+}
+
+.puce-tiroir button {
+  display: flex;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: var(--papier);
+  color: var(--terre-cuite);
+  cursor: pointer;
+}
+
+body.oled .barre-edition,
+body.oled .tiroir-categories {
+  background: #0f0c0b;
+  box-shadow: none;
+}
+
+body.oled .tiroir-categories.survol {
+  background: #1d1814;
+}
+
+body.oled .edition-taille,
+body.oled .edition-ranger,
+body.oled .puce-tiroir button {
+  background: #1d1814;
+}
+
+/* Pendant l'organisation, même les catégories vides du moment se montrent */
+body.edition .bloc[hidden]:not(.masque-reglage) {
+  display: flex !important;
+  min-height: 54px;
+}
+
+/* ===================== Petits boutons des titres : seulement au survol ===================== */
+#ajouter-musique,
+#autre-question,
+#ouvrir-fil-humeur {
+  opacity: 0;
+  transition: opacity 0.25s, color 0.2s;
+}
+
+.bloc:hover #ajouter-musique,
+.bloc:hover #autre-question,
+.bloc:hover #ouvrir-fil-humeur,
+#ouvrir-fil-humeur.actif,
+#ajouter-musique:focus-visible,
+#autre-question:focus-visible,
+#ouvrir-fil-humeur:focus-visible {
+  opacity: 1;
+}
+
+
+.respiration-bulle {
+  padding: 0;
+  border: none;
+  cursor: pointer;
+}
+
+/* ===================== Les petites versions : minimalistes ===================== */
+/* Une petite tuile douce, sans bandeau de titre : juste l'essentiel. */
+.bloc.petit {
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(226, 212, 191, 0.5);
+}
+
+.pile-piste > .bloc.petit {
+  margin: 0 28px;
+  padding: 9px 12px;
+}
+
+body.oled .bloc.petit {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.bloc.petit > .bloc-titre {
+  display: none;
+}
+
+/* Deux petites catégories côte à côte */
+.rangee {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.rangee > .bloc {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.rangee > .bloc.masque-reglage {
+  display: none;
+}
+
+/* Calendrier : juste le mois et ses jours */
+#bloc-calendrier.petit .jours-semaine {
+  display: none;
+}
+
+#bloc-calendrier.petit .jour {
+  height: 28px;
+  padding-bottom: 5px;
+  font-size: 12px;
+}
+
+/* Pages spéciales : seulement les icônes, en ligne */
+#bloc-pages-speciales.petit {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+
+#bloc-pages-speciales.petit .ligne-bouton {
+  display: contents;
+}
+
+#bloc-pages-speciales.petit .bouton-icone,
+#bloc-pages-speciales.petit .engrenage {
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  justify-content: center;
+  font-size: 0;
+  gap: 0;
+  border-radius: 50%;
+}
+
+#bloc-pages-speciales.petit svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Souvenir : deux lignes, pas de bouton */
+#bloc-souvenir.petit .souvenir-intro {
+  margin: 0;
+  font-size: 11px;
+}
+
+#bloc-souvenir.petit .souvenir-extrait {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+  font-size: 13px;
+}
+
+#bloc-souvenir.petit #souvenir-relire {
+  display: none;
+}
+
+/* Musiques : le titre le plus écouté, sur une ligne */
+#bloc-musiques.petit .musiques {
+  max-height: 1.45em;
+  overflow: hidden;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+
+#bloc-musiques.petit .musiques li:not(:first-child),
+#bloc-musiques.petit #musiques-vide,
+#bloc-musiques.petit .form-musique {
+  display: none;
+}
+
+#bloc-musiques.petit .musiques::before {
+  content: "♪";
+  float: left;
+  margin-right: 6px;
+  color: var(--terre-cuite);
+}
+
+#bloc-musiques.petit .titre-musique {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+}
+
+/* Question : la question seule ; « y répondre » au survol */
+#bloc-question.petit .question-du-jour {
+  font-size: 13px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+#bloc-question.petit #repondre-question {
+  display: none;
+}
+
+#bloc-question.petit:hover #repondre-question {
+  display: block;
+}
+
+/* Rêve : un champ de deux lignes */
+#bloc-reve.petit .champ-doux {
+  padding: 2px 0;
+  background: none;
+  font-size: 13px;
+}
+
+/* Ciel : la lune et son nom */
+#bloc-ciel.petit .ciel-soleil {
+  display: none;
+}
+
+#bloc-ciel.petit .ciel-du-jour {
+  gap: 8px;
+}
+
+#bloc-ciel.petit .ciel-lune svg {
+  width: 22px;
+  height: 22px;
+}
+
+#bloc-ciel.petit .ciel-phase {
+  font-size: 13px;
+}
+
+#bloc-ciel.demi .ciel-phase {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Lecture, avec qui : les champs, sans plus */
+#bloc-lecture.petit .champ-ligne,
+#bloc-avec.petit .champ-ligne {
+  font-size: 13px;
+  border-bottom-color: transparent;
+}
+
+#bloc-lecture.petit .champ-ligne:focus,
+#bloc-avec.petit .champ-ligne:focus {
+  border-bottom-color: var(--terre-cuite);
+}
+
+/* Respirer : la bulle, à toucher */
+#bloc-respirer.petit .respiration {
+  min-height: 0;
+  gap: 10px;
+}
+
+#bloc-respirer.petit .respiration-bulle {
+  width: 30px;
+  height: 30px;
+}
+
+#bloc-respirer.petit #respirer {
+  display: none;
+}
+
+#bloc-respirer.petit .respiration-texte {
+  font-size: 12px;
+}
+
+#bloc-respirer.petit .respiration:not(.en-cours) .respiration-texte::before {
+  content: "Respirer";
+}
+
+#bloc-respirer.petit .respiration:not(.en-cours) .respiration-texte {
+  font-size: 0;
+}
+
+#bloc-respirer.petit .respiration:not(.en-cours) .respiration-texte::before {
+  font-size: 12px;
+}
+
+/* Sablier : plus petit, les choix à côté */
+#bloc-sablier.petit .sablier {
+  width: 22px;
+  height: 33px;
+}
+
+#bloc-sablier.petit .sablier-zone {
+  min-height: 0;
+  gap: 8px;
+}
+
+#bloc-sablier.petit .sablier-texte {
+  font-size: 11px;
+}
+
+#bloc-sablier.demi .sablier-choix .puce {
+  padding: 2px 6px;
+  font-size: 11px;
+}
+
+
+/* Trois petites choses : trois lignes fines */
+#bloc-trois.petit .petite-chose {
+  padding: 2px 0;
+  font-size: 13px;
+}
+
+/* Humeur : juste les pastilles */
+#bloc-humeur.petit .humeur-choisie,
+#bloc-humeur.petit .fil-humeur {
+  display: none;
+}
+
+#bloc-humeur.petit .humeurs {
+  justify-content: space-between;
+  gap: 4px;
+}
+
+#bloc-humeur.demi .humeur-bouton {
+  width: 24px;
+  height: 24px;
+}
+
+/* Pages du jour : en ligne */
+#bloc-speciales.petit .liste-speciales {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Pendant l'organisation : un mot sur le rêve, visible seulement le matin */
+body.edition .bloc.hors-moment::after {
+  content: "Visible le matin seulement (ou toute la journée, via les réglages)";
+  font-size: 11px;
+  font-style: italic;
+  color: var(--terre-cuite);
+}
+
+/* Les commandes d'organisation : au survol, et elles peuvent déborder des petites tuiles */
+.edition-commandes {
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 5;
+}
+
+.edition-outils:hover .edition-commandes,
+.bloc:hover > .edition-outils .edition-commandes {
+  opacity: 1;
+}
+
+.bloc.petit > .edition-outils .edition-commandes {
+  top: 4px;
+  right: 4px;
+}
+
+/* Pendant l'organisation : un peu d'air en haut des panneaux, loin de la barre de titre,
+   pour que les commandes de la première catégorie restent faciles à atteindre */
+body.edition .panneau-contenu {
+  padding-top: 40px;
+  transition: padding-top 0.3s ease;
+}
+
+.edition-commandes {
+  top: 4px;
+}
+
+/* ===================== Petites icônes : des carrés aux angles arrondis ===================== */
+#bloc-pages-speciales.petit .bouton-icone,
+#bloc-pages-speciales.petit .engrenage {
+  border-radius: 10px;
+}
+
+.edition-ranger,
+.puce-tiroir button,
+.pile-auto,
+.pile-fleche {
+  border-radius: 7px;
+}
+
+.edition-taille {
+  border-radius: 9px;
+}
+
+.edition-taille button {
+  border-radius: 7px;
+}
+
+/* Calendrier en petit : plus de point sous le chiffre (trop serré),
+   le jour écrit prend une douce teinte de son humeur */
+#bloc-calendrier.petit .jour {
+  height: 26px;
+  padding: 0;
+  border-radius: 7px;
+}
+
+#bloc-calendrier.petit .grille-jours {
+  gap: 3px;
+}
+
+#bloc-calendrier.petit .jour.ecrit::after {
+  display: none;
+}
+
+#bloc-calendrier.petit .jour.ecrit {
+  background: color-mix(in srgb, var(--point, var(--terre-cuite)) 38%, transparent);
+}
+
+#bloc-calendrier.petit .jour.ecrit:hover {
+  background: color-mix(in srgb, var(--point, var(--terre-cuite)) 55%, transparent);
+}
+
+#bloc-calendrier.petit .jour.selectionne {
+  box-shadow: inset 0 0 0 1.5px var(--encre-douce);
+}
+
+/* ½ : les catégories côte à côte gardent leur propre cadre pendant l'organisation
+   (avant, le cadre se calait sur tout le panneau) */
+body.edition .bloc {
+  position: relative;
+}
+
+.rangee > .bloc > .edition-outils {
+  inset: 0;
+}
+
+/* Le calendrier (toujours en petit) garde ses raccourcis : l'année, le bilan, la recherche */
+#bloc-calendrier.petit > .bloc-titre {
+  display: flex;
+  justify-content: flex-end;
+  margin: -2px 0 -4px;
+  padding: 0;
+  background: none;
+}
+
+#bloc-calendrier.petit .titre-texte {
+  display: none;
+}
+
+#bloc-calendrier.petit .actions-titre {
+  opacity: 0.55;
+  transition: opacity 0.25s;
+}
+
+#bloc-calendrier.petit:hover .actions-titre {
+  opacity: 1;
+}
+
+#bloc-calendrier.petit .actions-titre svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* La barre de titre (32 px, invisible mais là pour déplacer la fenêtre) passe au-dessus du haut
+   des panneaux : on garde juste ce qu'il faut d'espace pour que tout reste cliquable. */
+.panneau-contenu {
+  padding-top: 42px;
+}
+
+body.edition .panneau-contenu {
+  padding-top: 54px;
+}
+
+/* ===================== Météo et ciel ===================== */
+/* En grand : la météo, puis le ciel du jour (lune, soleil). En petit : la ligne météo d'origine. */
+#bloc-meteo .ciel-du-jour {
+  margin-top: 2px;
+}
+
+#bloc-meteo.petit {
+  gap: 10px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+body.oled #bloc-meteo.petit {
+  background: none;
+}
+
+#bloc-meteo.petit > .bloc-titre {
+  display: flex;
+}
+
+#bloc-meteo.petit .ciel-du-jour {
+  display: none;
+}
+
+/* Le rêve n'apparaît pendant l'organisation que s'il a bien été ajouté à un panneau */
+body.edition .bloc.hors-moment.masque-reglage {
+  display: none !important;
+}
+
+/* ===================== Le souvenir : une petite fenêtre à côté des panneaux ===================== */
+.fenetre-souvenir {
+  position: fixed;
+  z-index: 55;
+  right: 24px;
+  bottom: 64px;
+  width: 270px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 36px 12px 16px;
+  border-radius: 14px;
+  background: var(--panneau);
+  box-shadow: 0 10px 28px rgba(80, 50, 30, 0.14);
+  animation: apparait-doux 0.3s var(--ease-out);
+  transition: right 0.3s var(--ease-drawer), opacity 0.25s ease;
+}
+
+body.panneau-ouvert .fenetre-souvenir {
+  right: 304px;
+}
+
+.fenetre-souvenir.en-fermeture {
+  opacity: 0;
+}
+
+.fenetre-souvenir .souvenir-intro {
+  margin: 0;
+  font-size: 12px;
+  color: var(--encre-douce);
+}
+
+.fenetre-souvenir .souvenir-extrait {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--encre);
+}
+
+.fenetre-souvenir #souvenir-relire {
+  align-self: flex-start;
+}
+
+.fenetre-souvenir #fermer-souvenir {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px;
+}
+
+body.oled .fenetre-souvenir {
+  background: #0f0c0b;
+  box-shadow: none;
+}
+
+body.edition .fenetre-souvenir {
+  display: none;
+}
+
+/* ===================== Pages spéciales en petit : le titre reste, les icônes en ligne ===================== */
+#bloc-pages-speciales.petit {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+  align-items: center;
+  gap: 6px 4px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+
+body.oled #bloc-pages-speciales.petit {
+  background: none;
+}
+
+#bloc-pages-speciales.petit > .bloc-titre {
+  display: block;
+  grid-column: 1 / -1;
+  justify-self: stretch;
+}
+
+.nom-icone {
+  display: none;
+}
+
+#bloc-pages-speciales.petit .nom-icone {
+  display: block;
+  grid-column: 1 / -1;
+  height: 1.4em;
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--encre-douce);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+#bloc-pages-speciales.petit .nom-icone.visible {
+  opacity: 1;
+}
+
+
+/* Humeur : l'humeur choisie ne s'écrit qu'au survol */
+#bloc-humeur.a-une-humeur .humeur-choisie {
+  color: transparent;
+  transition: color 0.25s ease, opacity 0.09s ease;
+}
+
+#bloc-humeur.a-une-humeur:hover .humeur-choisie {
+  color: var(--encre-douce);
+}
+
+/* ===================== Humeur : la question devient le titre ===================== */
+#humeur-choisie {
+  display: none;
+}
+
+.titre-humeur {
+  transition: opacity 0.09s ease;
+}
+
+.titre-humeur.fondu {
+  opacity: 0;
+}
+
+/* Le bouton ▶ des catégories superposées : seulement pendant l'organisation */
+.pile-auto {
+  display: none;
+}
+
+body.edition .pile-auto {
+  display: flex;
+}
+
+/* ===================== Réglages : rangés, et les raccourcis repliés ===================== */
+.raccourcis {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.raccourcis summary {
+  cursor: pointer;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.raccourcis summary::-webkit-details-marker {
+  display: none;
+}
+
+.raccourcis summary::after {
+  content: " ›";
+  display: inline-block;
+  transition: transform 0.2s;
+}
+
+.raccourcis[open] summary::after {
+  transform: rotate(90deg);
+}
+
+.raccourcis dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  margin: 10px 0 0;
+}
+
+.raccourcis dt {
+  white-space: nowrap;
+  color: var(--encre);
+}
+
+.raccourcis dd {
+  margin: 0;
+}
+
+/* ===================== Vue de l'année : les mois qu'on feuillette ===================== */
+.annee-mois-nom.feuilletable {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.annee-mois-nom.feuilletable:hover {
+  color: var(--terre-cuite);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.annee-aide {
+  margin: -4px 0 6px;
+  font-size: 12px;
+}
+
+/* ===================== Bilan de l'année ===================== */
+.bilan-phrase {
+  margin: 8px 0 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--encre);
+}
+
+.bilan-mois {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  height: 110px;
+}
+
+.bilan-mois-barre {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.bilan-mois-barre i {
+  display: block;
+  width: 100%;
+  border-radius: 6px 6px 3px 3px;
+  background: rgba(217, 119, 74, 0.55);
+  transition: background-color 0.2s;
+}
+
+.bilan-mois-barre:hover:not(:disabled) i {
+  background: var(--terre-cuite);
+}
+
+.bilan-mois-barre span {
+  font-size: 10px;
+  color: var(--encre-douce);
+}
+
+.bilan-mois-barre:disabled {
+  cursor: default;
+}
+
+.bilan-mois-barre:disabled i {
+  background: rgba(138, 119, 104, 0.18);
+}
+
+.bilan-liens {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding-top: 6px;
+}
+
+/* ===================== La rétrospective : un carnet qu'on feuillette ===================== */
+.voile.retro {
+  align-items: center;
+  justify-content: center;
+}
+
+.retro-carnet {
+  width: min(760px, 94vw);
+  height: min(88vh, 900px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.retro-entete {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 0 56px;
+}
+
+.retro-entete h2 {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-weight: normal;
+  font-size: 24px;
+  color: var(--encre);
+}
+
+.retro-compteur {
+  flex: 1;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.retro-scene {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.retro-fleche {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s, opacity 0.2s;
+}
+
+.retro-fleche:hover:not(:disabled) {
+  background: var(--panneau);
+  color: var(--terre-cuite);
+}
+
+.retro-fleche:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.retro-page {
+  flex: 1;
+  height: 100%;
+  overflow-y: auto;
+  padding: 44px 52px 36px;
+  border-radius: 6px 14px 14px 6px;
+  background: var(--papier);
+  box-shadow: inset 10px 0 18px -14px rgba(80, 50, 30, 0.35), 0 18px 40px rgba(80, 50, 30, 0.18);
+  scrollbar-width: none;
+}
+
+.retro-page::-webkit-scrollbar {
+  display: none;
+}
+
+.retro-page.entre-droite {
+  animation: retro-droite 0.38s var(--ease-out);
+}
+
+.retro-page.entre-gauche {
+  animation: retro-gauche 0.38s var(--ease-out);
+}
+
+@keyframes retro-droite {
+  from { opacity: 0; transform: translateX(28px) rotate(0.6deg); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes retro-gauche {
+  from { opacity: 0; transform: translateX(-28px) rotate(-0.6deg); }
+  to { opacity: 1; transform: none; }
+}
+
+.retro-date {
+  margin: 0;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--encre-douce);
+}
+
+.retro-titre {
+  margin: 6px 0 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 26px;
+  color: var(--terre-cuite);
+}
+
+.retro-infos {
+  display: flex;
+  gap: 14px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.retro-humeur::before {
+  content: "";
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.retro-photo {
+  float: right;
+  width: 190px;
+  margin: 6px -8px 16px 22px;
+  padding: 10px 10px 34px;
+  background: #fbf6ee;
+  box-shadow: 0 8px 20px rgba(80, 50, 30, 0.18);
+  transform: rotate(2.5deg);
+}
+
+.retro-photo img {
+  display: block;
+  width: 100%;
+}
+
+.retro-texte {
+  margin-top: 22px;
+  font-family: Georgia, Constantia, serif;
+  font-size: 17px;
+  line-height: 1.75;
+  color: var(--encre);
+}
+
+.retro-texte p {
+  margin: 0 0 0.7em;
+}
+
+.retro-texte h3,
+.retro-texte h4 {
+  margin: 1em 0 0.4em;
+}
+
+.retro-texte mark {
+  color: inherit;
+  background: linear-gradient(100deg, rgba(240, 160, 105, 0) 0.6%, rgba(240, 160, 105, 0.45) 2.5%, rgba(240, 160, 105, 0.3) 70%, rgba(240, 160, 105, 0.5) 97%, rgba(240, 160, 105, 0) 99.4%);
+  background-size: 100% 78%;
+  background-position: 0 72%;
+  background-repeat: no-repeat;
+  padding: 0 0.2em;
+}
+
+.retro-separation {
+  margin: 1.4em 0 0.8em !important;
+  text-align: center;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--encre-douce);
+}
+
+.retro-question {
+  margin: 1em 0 0.3em !important;
+  font-style: italic;
+  font-size: 15px;
+  color: var(--encre-douce);
+}
+
+.retro-musiques {
+  clear: both;
+  margin: 26px 0 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.retro-actions {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+}
+
+body.oled .retro-page {
+  background: #0f0c0b;
+  box-shadow: none;
+}
+
+body.oled .retro-photo {
+  background: #1d1814;
+}
+
+/* Le petit bouton « En image » à côté de « Surligner » */
+.outil-image {
+  z-index: 60;
+}
+
+.voile.retro {
+  padding: 44px 24px 24px;
+}
+
+.retro-carnet {
+  height: min(calc(100vh - 80px), 900px);
+}
+
+/* ===================== Refuge en arrière-plan : les boucles se mettent en pause ===================== */
+body.au-repos .renard svg,
+body.au-repos .nuage .bulle > span,
+body.au-repos .sablier * {
+  animation-play-state: paused !important;
+}
+
+/* ===================== Le jardin du renard, sur l'écran de repos ===================== */
+.veille-jardin {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(78vh, 86vw);
+  aspect-ratio: 1 / 1;
+  translate: -50% -50%;
+  transition: translate 9s ease-in-out;
+}
+
+.veille-jardin[hidden],
+.veille:not(.avec-jardin) .veille-jardin {
+  display: none;
+}
+
+/* Avec le jardin, le petit renard dessiné laisse la place ; la phrase reste, sous l'île */
+.veille.avec-jardin .veille-renard svg {
+  display: none;
+}
+
+.veille.avec-jardin .veille-renard {
+  left: 50% !important;
+  top: auto !important;
+  bottom: 7vh;
+  translate: -50% 0;
+  opacity: 0.8;
+}
+
+.veille-jardin .jardin-scene {
+  position: absolute;
+  inset: 0;
+}
+
+.veille-jardin .jardin-toile {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.veille-jardin .jardin-toile.pret {
+  opacity: 1;
+}
+
+.veille-jardin .jardin-etoiles,
+.veille-jardin .jardin-voile,
+.veille-jardin .jardin-statut {
+  display: none;
+}
+
+.veille-jardin .jardin-zzz {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 15px;
+  color: rgba(255, 240, 220, 0.75);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.veille-jardin .jardin-zzz span {
+  position: absolute;
+  animation: jardin-zzz 3.2s linear infinite;
+}
+
+.veille-jardin .jardin-zzz span:nth-child(2) { animation-delay: 1.06s; }
+.veille-jardin .jardin-zzz span:nth-child(3) { animation-delay: 2.13s; }
+
+@keyframes jardin-zzz {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translate(14px, -36px) scale(1.1); opacity: 0; }
+}
+
+/* Réglages : la petite ligne « à propos », tout en bas */
+.a-propos {
+  margin: 18px 0 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--encre-douce);
+  opacity: 0.8;
+}
+
+/* De la place sous la dernière ligne : on peut toujours la remonter à hauteur des yeux */
+.texte {
+  padding-bottom: 40vh;
+}
+
+/* ===================== Taille du texte ===================== */
+.texte {
+  font-size: calc(19px * var(--echelle-texte, 1));
+}
+
+.texte h2 {
+  font-size: calc(27px * var(--echelle-texte, 1));
+}
+
+.texte h3 {
+  font-size: calc(22px * var(--echelle-texte, 1));
+}
+
+.taille-texte {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.choix-taille {
+  display: flex;
+  padding: 2px;
+  border: 1px solid #d9c9b3;
+  border-radius: 8px;
+}
+
+.choix-taille button {
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--encre-douce);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.choix-taille button[aria-checked="true"] {
+  background: var(--terre-cuite);
+  color: #fff;
+}
+
+body.oled .choix-taille {
+  border-color: #2a221d;
+}
+
+/* ===================== Aide ===================== */
+.liens-aide {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--encre-douce);
+}
+
+.lien-aide {
+  font: inherit;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--encre-douce);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color 0.15s ease, text-decoration-color 0.15s ease;
+}
+
+.lien-aide:hover,
+.lien-aide:focus-visible {
+  color: var(--terre-cuite);
+  text-decoration-color: currentColor;
+}
+
+/* ===================== La visite guidée ===================== */
+.visite {
+  position: fixed;
+  inset: 0;
+  z-index: 180;
+}
+
+/* Le voile : il assombrit tout, sauf ce qu'on montre (le « trou » et son ombre immense) */
+.visite-fond {
+  position: absolute;
+  inset: 0;
+}
+
+.visite.sans-cible .visite-fond {
+  background: rgba(40, 25, 15, 0.42);
+}
+
+.visite-trou {
+  position: absolute;
+  border-radius: 14px;
+  box-shadow: 0 0 0 9999px rgba(40, 25, 15, 0.42), 0 0 0 2px rgba(217, 119, 74, 0.55);
+  pointer-events: none;
+  transition: left 0.38s var(--ease-in-out), top 0.38s var(--ease-in-out), width 0.38s var(--ease-in-out), height 0.38s var(--ease-in-out);
+}
+
+.visite.sans-cible .visite-trou {
+  display: none;
+}
+
+.visite-carte {
+  position: absolute;
+  width: min(320px, calc(100vw - 32px));
+  padding: 18px 20px 16px;
+  border-radius: 16px;
+  background: var(--papier);
+  color: var(--encre);
+  box-shadow: 0 18px 40px rgba(40, 25, 15, 0.28);
+  transition: left 0.38s var(--ease-in-out), top 0.38s var(--ease-in-out);
+}
+
+.visite-carte.entre {
+  animation: visite-entre 0.24s var(--ease-out);
+}
+
+@keyframes visite-entre {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.visite-etape {
+  margin: 0 0 4px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--terre-cuite);
+}
+
+.visite-titre {
+  margin: 0 0 6px;
+  font-family: Georgia, Constantia, serif;
+  font-weight: 400;
+  font-size: 21px;
+}
+
+.visite-texte {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--encre);
+}
+
+.visite-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.visite-actions .lien-aide {
+  font-size: 13px;
+}
+
+.bouton-doux.principal {
+  align-self: auto;
+  border-color: var(--terre-cuite);
+  background: var(--terre-cuite);
+  color: #fff;
+}
+
+.bouton-doux.principal:hover {
+  background: #c9683f;
+}
+
+body.oled .visite-carte {
+  background: #14100e;
+  box-shadow: 0 0 0 1px #2a221d, 0 18px 40px rgba(0, 0, 0, 0.6);
+}
+
+body.oled .visite-trou {
+  box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.62), 0 0 0 2px rgba(217, 119, 74, 0.55);
+}
+
+body.oled .visite.sans-cible .visite-fond {
+  background: rgba(0, 0, 0, 0.62);
+}
+
+.taille-texte > span {
+  white-space: nowrap;
+}
+
+.choix-taille button {
+  padding: 4px 8px;
+}
+
+.visite-carte button:focus-visible,
+.choix-taille button:focus-visible,
+.lien-aide:focus-visible {
+  outline: 2px solid rgba(217, 119, 74, 0.6);
+  outline-offset: 2px;
+}

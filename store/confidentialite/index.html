@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Refuge — Confidentialité</title>
+<style>
+/* VOICE  : calme, clair, rassurant
+   IDEA   : une page de carnet, posée sur du papier chaud
+   PICTURE: le renard endormi de Refuge, en en-tête
+   COLOUR : papier chaud, encre brune, terre cuite
+   TYPE   : Georgia ; LAYOUT : une colonne de lecture */
+:root{color-scheme:light dark;--bg:light-dark(#f6efe4,#17120f);--ink:light-dark(#3a2f28,#eadfce);--douce:light-dark(#8a7768,#a89685);--terre:#d9774a;--carte:light-dark(#ede2d1,#221a15)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Georgia,Constantia,serif;overflow-x:clip}
+.band{padding:clamp(28px,5vw,64px) max(5vw,18px);max-width:760px;margin:0 auto}
+header{display:flex;align-items:center;gap:20px;margin-bottom:28px}
+header svg{width:84px;height:84px;flex:none}
+h1{margin:0;font-weight:400;font-size:clamp(32px,5vw,44px);line-height:1.05;text-wrap:balance}
+.date{margin:4px 0 0;color:var(--douce);font-style:italic;font-size:15px}
+.essentiel{background:var(--carte);border-radius:16px;padding:20px 24px;margin:0 0 30px;font-size:18px}
+h2{font-weight:400;font-size:24px;margin:34px 0 8px}
+p,li{max-width:66ch}
+ul{padding-left:1.2em}
+li{margin:6px 0}
+a{color:var(--terre)}
+footer{margin-top:44px;color:var(--douce);font-style:italic;font-size:15px}
+</style>
+</head>
+<body>
+<main class="band">
+  <header>
+    <svg viewBox="0 0 200 200" role="img" aria-label="Le petit renard de Refuge, endormi">
+      <rect width="200" height="200" rx="44" fill="#D9774A"/><circle cx="100" cy="114" r="76" fill="#F2C49B"/>
+      <ellipse cx="100" cy="132" rx="64" ry="42" fill="#C2552A"/>
+      <path d="M66 92 C62 70 66 52 74 44 C86 54 96 70 98 84 Z" fill="#E0703A"/><path d="M134 92 C138 70 134 52 126 44 C114 54 104 70 102 84 Z" fill="#E0703A"/>
+      <path d="M100 70 C124 70 142 84 146 104 C150 124 132 140 100 146 C68 140 50 124 54 104 C58 84 76 70 100 70 Z" fill="#E0703A"/>
+      <path d="M54 106 C64 112 80 116 92 128 L100 136 L108 128 C120 116 136 112 146 106 C148 126 130 142 100 147 C70 142 52 126 54 106 Z" fill="#FFF1DF"/>
+      <path d="M164 120 C184 152 162 184 112 186 C76 188 44 174 38 154 C34 142 44 134 54 140 C70 158 100 166 128 160 C150 154 162 140 164 120 Z" fill="#E0703A"/>
+      <path d="M72 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M112 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <ellipse cx="100" cy="126" rx="6" ry="4.5" fill="#3A2A2A"/>
+    </svg>
+    <div>
+      <h1>Refuge et ta vie privée</h1>
+      <p class="date">Politique de confidentialité · version du 29 novembre 2026</p>
+    </div>
+  </header>
+
+  <p class="essentiel">L'essentiel : tout ce que tu écris dans Refuge reste sur ton ordinateur. Refuge n'a pas de compte, pas de serveur, pas de publicité, et ne collecte aucune donnée sur toi.</p>
+
+  <h2>Ce que Refuge garde, et où</h2>
+  <p>Tes pages, ton humeur, tes photos, tes lettres et tes réglages sont enregistrés uniquement sur ton PC, dans ton dossier personnel Windows (<i>AppData\Roaming\com.refuge.journal</i>). Refuge y fait aussi une copie de secours chaque jour. Si tu choisis un deuxième emplacement (un disque externe, par exemple), une copie y est faite aussi, à l'endroit que tu as choisi.</p>
+  <p>Personne d'autre que toi n'y a accès par Refuge. Le journal reste sur ton ordinateur même si tu désinstalles l'application.</p>
+
+  <h2>Ce qui sort de ton ordinateur</h2>
+  <ul>
+    <li><b>La météo.</b> Pour afficher la météo et les heures du soleil, Refuge envoie le nom de la ville que tu as choisie, ou ses coordonnées, au service <a href="https://open-meteo.com/">Open-Meteo</a>. Aucun texte de ton journal n'est envoyé.</li>
+    <li><b>Spotify.</b> Si tu cliques sur le titre d'une musique, Refuge ouvre une recherche de ce titre dans Spotify. Rien n'est envoyé si tu ne cliques pas.</li>
+  </ul>
+  <p>C'est tout. Refuge n'utilise ni statistiques d'utilisation, ni rapports de plantage, ni traceurs.</p>
+
+  <h2>La musique</h2>
+  <p>Refuge lit, sur ton PC, le titre de la musique qui joue pendant que tu écris, grâce à Windows. Ce titre est simplement noté dans la page du jour, sur ton ordinateur.</p>
+
+  <h2>Tes droits</h2>
+  <p>Comme tes données ne quittent pas ton ordinateur, tu en gardes le contrôle total : tu peux ouvrir, copier ou supprimer le dossier de ton journal à tout moment, depuis les réglages de Refuge (« Ouvrir le dossier de mon journal »).</p>
+
+  <h2>Une question ?</h2>
+  <p>Écris à l'auteur de Refuge (Héka) : <a href="mailto:bryanmarechal.lyon@gmail.com">bryanmarechal.lyon@gmail.com</a>.</p>
+
+  <footer>Si cette politique change, la nouvelle version sera publiée sur cette page, avec sa date.</footer>
+</main>
+</body>
+</html>

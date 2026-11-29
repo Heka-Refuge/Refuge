@@ -1,0 +1,20 @@
+Copyright (c) 2026 Héka. Tous droits réservés.
+
+Le code source de Refuge Journal est rendu visible publiquement pour être consulté.
+Aucune autorisation n'est accordée de copier, modifier, fusionner, publier, distribuer,
+sous-licencier ou vendre tout ou partie de ce code, ni de créer une œuvre dérivée,
+sans l'accord écrit préalable de l'auteur (bryanmarechal.lyon@gmail.com).
+
+Les images, icônes, textes et le nom « Refuge Journal » sont également protégés.
+
+Composants tiers, distribués sous leur propre licence :
+- Tauri — licence MIT ou Apache 2.0 (https://tauri.app)
+- Three.js — licence MIT (voir src/vendor/LICENSE-three.txt)
+- Données météo Open-Meteo — licence CC BY 4.0 (https://open-meteo.com)
+
+---
+
+Copyright (c) 2026 Héka. All rights reserved.
+The source code of Refuge Journal is publicly visible for reference only. No permission is
+granted to copy, modify, publish, distribute, sublicense or sell it, in whole or in part,
+or to create derivative works, without the author's prior written consent.

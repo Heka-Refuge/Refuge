@@ -1,0 +1,45 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Refuge",
+  "version": "1.0.0",
+  "identifier": "com.refuge.journal",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "title": "Refuge",
+        "width": 1000,
+        "height": 760,
+        "minWidth": 480,
+        "minHeight": 400,
+        "center": true,
+        "visible": false,
+        "decorations": false,
+        "backgroundColor": "#F6EFE4",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "publisher": "Bryan",
+    "copyright": "© 2026 Bryan",
+    "category": "Productivity",
+    "shortDescription": "Un journal intime doux et léger, pour écrire chaque jour.",
+    "longDescription": "Refuge est un journal intime pour Windows : une page par jour, enregistrée toute seule, et un petit renard qui veille. Tout reste sur ton ordinateur."
+  }
+}
