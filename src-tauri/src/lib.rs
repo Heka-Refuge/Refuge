@@ -386,7 +386,18 @@ fn lecture_en_cours() -> Option<Morceau> {
         GlobalSystemMediaTransportControlsSessionManager as Gestionnaire,
         GlobalSystemMediaTransportControlsSessionPlaybackStatus as Statut,
     };
-    let gestionnaire = Gestionnaire::RequestAsync().ok()?.get().ok()?;
+    // Le gestionnaire des lecteurs de Windows est demandé une seule fois, puis gardé
+    // (le redemander toutes les 15 s coûtait un aller-retour inutile avec Windows).
+    thread_local! {
+        static GESTIONNAIRE: std::cell::RefCell<Option<Gestionnaire>> = const { std::cell::RefCell::new(None) };
+    }
+    let gestionnaire = GESTIONNAIRE.with(|g| {
+        let mut g = g.borrow_mut();
+        if g.is_none() {
+            *g = Gestionnaire::RequestAsync().ok()?.get().ok();
+        }
+        g.clone()
+    })?;
     let session = gestionnaire.GetCurrentSession().ok()?;
     let statut = session.GetPlaybackInfo().ok()?.PlaybackStatus().ok()?;
     if statut != Statut::Playing {

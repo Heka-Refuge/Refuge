@@ -8,6 +8,23 @@ const MOIS = [
   "juillet", "août", "septembre", "octobre", "novembre", "décembre",
 ];
 
+// ---------- Une seule horloge pour les petites tâches régulières ----------
+// Au lieu de plusieurs minuteries qui réveillent l'ordinateur chacune de leur côté,
+// une seule fait le tour une fois par minute (nouvelle journée, renard, moment du jour, copies…).
+const TACHES_REGULIERES = [];
+function chaqueMinute(tache, toutesLes = 1) {
+  TACHES_REGULIERES.push({ tache, toutesLes });
+}
+let minutesEcoulees = 0;
+setInterval(() => {
+  minutesEcoulees++;
+  for (const { tache, toutesLes } of TACHES_REGULIERES) {
+    if (minutesEcoulees % toutesLes === 0) {
+      try { tache(); } catch {}
+    }
+  }
+}, 60000);
+
 // ---------- La journée commence à 4 h du matin ----------
 // Écrire à 1 h du matin, c'est encore « la journée d'hier ».
 function journeeDuMoment() {
@@ -422,8 +439,10 @@ function brouillonCle(date) {
 }
 
 let minuterieBrouillon = null;
+let enregistrementEnAttente = false;
 async function enregistrer() {
   clearTimeout(minuterie);
+  enregistrementEnAttente = false;
   clearTimeout(minuterieBrouillon); // on enregistre pour de vrai : le brouillon attendra un éventuel échec
   minuterieBrouillon = null;
   const contenu = markdownDuJour();
@@ -431,7 +450,7 @@ async function enregistrer() {
   try {
     await invoke("save_entry", { date: dateCourante, content: contenu });
     dernierEnregistre = contenu;
-    majJourDansCalendrier();
+    majJourDansCalendrier(contenu);
     try {
       const cle = brouillonCle(dateCourante);
       if (localStorage.getItem(cle) === contenu) localStorage.removeItem(cle);
@@ -458,14 +477,15 @@ function ecrireBrouillon() {
     localStorage.setItem(brouillonCle(dateCourante), markdownDuJour());
   } catch {}
 }
+// Une seule copie par pause : l'enregistrement sur le disque. Le brouillon de secours (dans l'app)
+// n'est plus écrit puis effacé à chaque pause : seulement si l'enregistrement échoue, ou si la fenêtre
+// se ferme pendant la courte pause.
 function planifierEnregistrement() {
-  clearTimeout(minuterieBrouillon);
-  minuterieBrouillon = setTimeout(ecrireBrouillon, 300);
+  enregistrementEnAttente = true;
   clearTimeout(minuterie);
   minuterie = setTimeout(enregistrer, 500);
 }
-// Si la fenêtre se ferme pendant la courte pause, le brouillon est écrit tout de suite.
-window.addEventListener("pagehide", () => { if (minuterieBrouillon) ecrireBrouillon(); });
+window.addEventListener("pagehide", () => { if (enregistrementEnAttente) ecrireBrouillon(); });
 
 editeur.addEventListener("input", (e) => {
   if (e.inputType === "insertText" && e.data === " ") reglesDeSaisie();
@@ -493,10 +513,14 @@ editeur.addEventListener("beforeinput", (e) => {
 });
 
 // Le point du jour dans le calendrier : présent s'il y a du texte, une humeur ou une photo.
-function majJourDansCalendrier() {
+// Le calendrier n'est redessiné que si le point du jour change vraiment (apparaît, disparaît, change de couleur).
+function majJourDansCalendrier(contenu) {
   const rempli =
-    texteBrut(markdownDuJour()).trim() !== "" || !!meta.humeur || (meta.photos || []).length > 0;
-  if (rempli) joursEcrits.set(dateCourante, meta.humeur ?? null);
+    texteBrut(contenu ?? markdownDuJour()).trim() !== "" || !!meta.humeur || (meta.photos || []).length > 0;
+  const avant = joursEcrits.has(dateCourante) ? joursEcrits.get(dateCourante) : undefined;
+  const apres = rempli ? meta.humeur ?? null : undefined;
+  if (avant === apres) return;
+  if (rempli) joursEcrits.set(dateCourante, apres);
   else joursEcrits.delete(dateCourante);
   dessinerCalendrier();
 }
@@ -986,9 +1010,37 @@ const panneau = document.querySelector("#panneau");
 const onglet = document.querySelector("#onglet");
 let ouvertExpres = false;
 
+// ---------- Les panneaux glissent (sans recalculer la page à chaque image) ----------
+// On note où est chaque élément, on change la disposition d'un coup (un seul recalcul),
+// puis chacun glisse de son ancienne place à la nouvelle par un simple déplacement,
+// que la carte graphique fait seule. Un nouveau clic en plein mouvement repart d'où on en est.
+const SUIVENT_LES_PANNEAUX =
+  ".panneau-interieur, #onglet, #onglet-gauche, .page, #accueil > *, .renard, .patte, .reglages, .compteur-mots, .fenetre-souvenir";
+function glisserEnDouceur(changer) {
+  const lent = document.body.classList.contains("repli-doux"); // mode concentration du plein écran
+  const els = [...document.querySelectorAll(SUIVENT_LES_PANNEAUX)];
+  const avant = els.map((el) => el.getBoundingClientRect());
+  for (const el of els) for (const a of el.getAnimations()) if (a.id === "glisse") a.cancel();
+  changer();
+  els.forEach((el, i) => {
+    const r0 = avant[i];
+    if (!r0.width && !r0.height) return; // caché : rien à faire glisser
+    const dx = r0.left - el.getBoundingClientRect().left;
+    if (Math.abs(dx) < 0.5) return;
+    const a = el.animate([{ transform: `translateX(${dx}px)` }, { transform: "translateX(0)" }], {
+      duration: lent ? 1600 : 300,
+      easing: lent ? "cubic-bezier(0.77, 0, 0.175, 1)" : "cubic-bezier(0.32, 0.72, 0, 1)",
+      composite: "add",
+    });
+    a.id = "glisse";
+  });
+}
+
 function basculerPanneau(ouvert) {
-  panneau.classList.toggle("ouvert", ouvert);
-  document.body.classList.toggle("panneau-ouvert", ouvert);
+  glisserEnDouceur(() => {
+    panneau.classList.toggle("ouvert", ouvert);
+    document.body.classList.toggle("panneau-ouvert", ouvert);
+  });
   onglet.setAttribute("aria-expanded", String(ouvert));
   onglet.setAttribute("aria-label", ouvert ? "Masquer le panneau" : "Afficher le panneau");
 }
@@ -1467,7 +1519,7 @@ window.addEventListener("keydown", (e) => {
 // Si l'app reste ouverte après 4 h du matin, on passe à la nouvelle page
 // (seulement si tu étais sur la page du jour, pas si tu relisais un jour passé).
 let journeeReelle = versIso(journeeDuMoment());
-setInterval(async () => {
+chaqueMinute(() => {
   const nouvelle = versIso(journeeDuMoment());
   if (nouvelle !== journeeReelle) {
     const etaitSurAujourdhui = dateCourante === journeeReelle;
@@ -1475,7 +1527,7 @@ setInterval(async () => {
     if (etaitSurAujourdhui) ouvrirJournee(journeeDuMoment());
     else dessinerCalendrier();
   }
-}, 60000);
+});
 
 // ---------- Le calendrier, dans le panneau de gauche ----------
 const panneauGauche = document.querySelector("#panneau-gauche");
@@ -1488,8 +1540,10 @@ let moisAffiche = journeeDuMoment();
 moisAffiche.setDate(1);
 
 function basculerPanneauGauche(ouvert) {
-  panneauGauche.classList.toggle("ouvert", ouvert);
-  document.body.classList.toggle("gauche-ouvert", ouvert);
+  glisserEnDouceur(() => {
+    panneauGauche.classList.toggle("ouvert", ouvert);
+    document.body.classList.toggle("gauche-ouvert", ouvert);
+  });
   ongletGauche.setAttribute("aria-expanded", String(ouvert));
   ongletGauche.setAttribute("aria-label", ouvert ? "Masquer le calendrier" : "Afficher le calendrier");
 }
@@ -1601,7 +1655,7 @@ optionRenard.addEventListener("change", () => {
   } catch {}
   majRenard();
 });
-setInterval(majRenard, 60000);
+chaqueMinute(majRenard);
 majRenard();
 
 function ouvrirReglages(ouvrir) {
@@ -1694,12 +1748,33 @@ async function ajouterAuJournal(texte) {
   curseurDans(editeur, false);
 }
 
-// ---------- Ctrl + H : l'écran de repos tout de suite (pour cacher sa page) ----------
+// ---------- Ctrl + H : la touche pudeur (tout se floute d'un coup) ----------
+// Ctrl + H à nouveau, ou un clic n'importe où, et tout redevient net.
+const voilePudeur = document.querySelector("#voile-pudeur");
+let focusAvantPudeur = null;
+function basculerPudeur(floute = !document.body.classList.contains("pudeur")) {
+  if (floute) {
+    focusAvantPudeur = document.activeElement;
+    // Le curseur quitte la page : une touche tapée par mégarde n'écrit rien sous le flou.
+    if (focusAvantPudeur && focusAvantPudeur.blur) focusAvantPudeur.blur();
+  }
+  document.body.classList.toggle("pudeur", floute);
+  voilePudeur.hidden = !floute;
+  if (!floute) {
+    const el = focusAvantPudeur && document.contains(focusAvantPudeur) ? focusAvantPudeur : editeur;
+    focusAvantPudeur = null;
+    el.focus({ preventScroll: true });
+  }
+}
 window.addEventListener("keydown", (e) => {
   if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "h") {
     e.preventDefault();
-    mettreVeille();
+    basculerPudeur();
   }
+});
+voilePudeur.addEventListener("mousedown", (e) => {
+  e.preventDefault();
+  basculerPudeur(false);
 });
 
 // ---------- Recherche ----------
@@ -2497,15 +2572,11 @@ champVider.addEventListener("keydown", (e) => {
 document.querySelector("#ouvrir-vider").addEventListener("click", () => ouvrirVider());
 document.querySelector("#vider-fermer").addEventListener("click", () => fermerCalque(calqueVider));
 
-// ---------- Nuit OLED et écran de repos ----------
+// ---------- Nuit OLED ----------
 const optionOled = document.querySelector("#option-oled");
-const optionVeille = document.querySelector("#option-veille");
-const veille = document.querySelector("#veille");
-const renardVeille = document.querySelector("#veille-renard");
 
 try {
   optionOled.checked = localStorage.getItem("refuge.oled") === "oui";
-  optionVeille.checked = localStorage.getItem("refuge.veille") === "oui";
 } catch {}
 function appliquerOled() {
   // Sur <html> aussi : sinon le fond clair dépasse quand on fait défiler la page.
@@ -2542,75 +2613,6 @@ optionOled.addEventListener("change", () => {
     localStorage.setItem("refuge.oled", optionOled.checked ? "oui" : "non");
   } catch {}
 });
-optionVeille.addEventListener("change", () => {
-  try {
-    localStorage.setItem("refuge.veille", optionVeille.checked ? "oui" : "non");
-  } catch {}
-});
-
-let derniereActivite = Date.now();
-let deplacementVeille = null;
-
-function deplacerRenardVeille() {
-  // Il change doucement de place, pour ne jamais marquer l'écran.
-  renardVeille.style.left = `${10 + Math.random() * 70}%`;
-  renardVeille.style.top = `${10 + Math.random() * 65}%`;
-  // Le jardin, lui, glisse à peine (il tourne déjà lentement sur lui-même).
-  zoneJardinVeille.style.translate = `calc(-50% + ${Math.round(Math.random() * 6 - 3)}vw) calc(-50% + ${Math.round(Math.random() * 4 - 2)}vh)`;
-}
-
-// ---------- Le jardin du renard, sur l'écran de repos ----------
-// Chargé la première fois que l'écran de repos s'affiche ; ensuite il dort (aucun calcul) quand on écrit.
-// Si la 3D n'est pas disponible, l'écran de repos garde le petit renard dessiné.
-const zoneJardinVeille = document.querySelector("#veille-jardin");
-let jardinVeille = null;
-let chargementJardin = null;
-function allumerJardinVeille() {
-  if (!chargementJardin) {
-    chargementJardin = import("./jardin.js")
-      .then(({ lancerJardin }) => {
-        jardinVeille = lancerJardin(zoneJardinVeille) || null;
-        if (jardinVeille) veille.classList.add("avec-jardin");
-      })
-      .catch(() => {});
-  }
-  chargementJardin.then(() => { if (!veille.hidden && jardinVeille) jardinVeille.demarrer(); });
-}
-function eteindreJardinVeille() {
-  if (jardinVeille) jardinVeille.arreter();
-}
-
-let ignorerJusqua = 0;
-
-function mettreVeille() {
-  if (!veille.hidden) return;
-  ignorerJusqua = Date.now() + 700; // le temps de lâcher les touches
-  veille.hidden = false;
-  deplacerRenardVeille();
-  clearInterval(deplacementVeille);
-  deplacementVeille = setInterval(deplacerRenardVeille, 10000);
-  allumerJardinVeille();
-}
-
-function reveiller() {
-  if (Date.now() < ignorerJusqua) return;
-  derniereActivite = Date.now();
-  if (!veille.hidden) {
-    veille.hidden = true;
-    clearInterval(deplacementVeille);
-    eteindreJardinVeille();
-  }
-}
-
-["mousemove", "mousedown", "keydown", "wheel"].forEach((evt) =>
-  window.addEventListener(evt, reveiller, { passive: true }),
-);
-
-setInterval(() => {
-  if (!optionVeille.checked || !veille.hidden) return;
-  if (Date.now() - derniereActivite > 3 * 60 * 1000) mettreVeille();
-}, 5000);
-
 // Échap, ou un clic en dehors de la zone d'écriture, fait sortir des pages spéciales.
 // La page qui s'envole n'oublie rien en partant ainsi : si tu y as écrit, elle est gardée.
 async function sortirPageSpeciale(calque) {
@@ -4024,7 +4026,7 @@ optionJournee.addEventListener("change", () => {
   majMoment();
 });
 majMoment();
-setInterval(majMoment, 5 * 60 * 1000);
+chaqueMinute(majMoment, 5);
 
 // ---------- Le livre de l'année ----------
 const livre = document.querySelector("#livre");
@@ -4414,11 +4416,11 @@ retirerSecondeCopie.addEventListener("click", async () => {
 
 majSecondeCopie();
 // Si le disque est branché plus tard dans la journée, la copie se fait quand même.
-setInterval(() => {
+chaqueMinute(() => {
   invoke("daily_backup", { today: aujourdhuiIso() })
     .catch(() => {})
     .finally(majSecondeCopie);
-}, 20 * 60 * 1000);
+}, 20);
 
 // =====================================================================
 //     Plusieurs onglets par jour, et « plus tard dans la journée »
@@ -4436,7 +4438,7 @@ function mesurerBords() {
 }
 const perimer = () => { bordsPanneaux.frais = false; };
 window.addEventListener("resize", perimer);
-for (const p of [panneau, panneauGauche]) p.addEventListener("transitionend", perimer);
+// (Les panneaux ne s'animent plus en largeur : la classe « ouvert » suffit, le MutationObserver ci-dessous la voit.)
 new MutationObserver(perimer).observe(document.body, { attributes: true, attributeFilter: ["class"] });
 document.addEventListener("mousemove", (e) => {
   // Seulement quand la souris est au-dessus de la page elle-même (pas des panneaux, même tout en haut).
@@ -4745,7 +4747,7 @@ function majMomentReve() {
   document.querySelector("#bloc-reve").classList.toggle("hors-moment", !(meta.reve || (auj && matin)));
   majPiles();
 }
-setInterval(majMomentReve, 10 * 60 * 1000);
+chaqueMinute(majMomentReve, 10);
 
 // ---------- Mots du jour ----------
 const zoneMots = document.querySelector("#compteur-mots");
@@ -5978,7 +5980,7 @@ const ETAPES_VISITE = [
   { cible: "#bloc-trois", titre: "Trois petites choses", texte: "Trois bons moments de la journée, même minuscules. On finit toujours par en trouver." },
   { cible: "#bloc-humeur", titre: "Comment te sens-tu ?", texte: "Une couleur pour ta journée. Elle colore ensuite ton calendrier et la vue de l'année." },
   { cible: "#renard", titre: "Le renard", texte: "Un clic sur lui ouvre les réglages : ambiance, sons doux, organisation des panneaux… et cette visite, si tu veux la revoir." },
-  { titre: "Te voilà chez toi", texte: "Quelques raccourcis pour la route : Ctrl + H cache ta page derrière l'écran de repos, F11 passe en plein écran, Ctrl + Z annule un geste. Ton refuge t'attend.", bouton: "Commencer à écrire" },
+  { titre: "Te voilà chez toi", texte: "Quelques raccourcis pour la route : Ctrl + H floute ta page d'un coup, F11 passe en plein écran, Ctrl + Z annule un geste. Ton refuge t'attend.", bouton: "Commencer à écrire" },
 ];
 
 let etapesActives = [];
@@ -6098,7 +6100,7 @@ function peutEtreProposerVisite() {
   try { dejaVue = localStorage.getItem("refuge.visite") === "vue"; } catch {}
   if (dejaVue) return;
   const attendre = () => {
-    if (!introFinie || !veille.hidden) return setTimeout(attendre, 400);
+    if (!introFinie) return setTimeout(attendre, 400);
     setTimeout(() => { if (visite.hidden) proposerVisite(); }, 700);
   };
   attendre();

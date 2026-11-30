@@ -11,7 +11,7 @@ Un journal intime pour Windows, doux et léger. Une page par jour, enregistrée 
 - L'humeur, la météo, les musiques écoutées en écrivant, une photo et trois bons moments.
 - Le calendrier, la vue de l'année, le bilan du mois et une recherche instantanée.
 - La page qui s'envole, « Vider ma tête » et ses bulles, les lettres à son futur moi.
-- Des thèmes jour, soirée, nuit et OLED, un écran de repos avec le jardin du renard.
+- Des thèmes jour, soirée, nuit et OLED, et une touche pudeur (Ctrl + H) qui floute la page d'un coup.
 - Le livre de l'année en PDF.
 
 ## Installer Refuge
@@ -26,7 +26,7 @@ Politique de confidentialité : https://heka-refuge.github.io/confidentialite/
 ## Pour les curieux
 
 Refuge est construit avec [Tauri](https://tauri.app) (Rust et WebView2), en HTML, CSS et JavaScript sans framework.
-Le jardin du renard utilise [Three.js](https://threejs.org). La météo vient d'[Open-Meteo](https://open-meteo.com) (CC BY 4.0).
+La météo vient d'[Open-Meteo](https://open-meteo.com) (CC BY 4.0).
 
 Lancer en développement : `npm install` puis `npm run tauri dev`.
 

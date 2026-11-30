@@ -985,23 +985,7 @@ body.gauche-ouvert .reglages {
   display: none;
 }
 
-/* La respiration anime le dessin entier (et non un groupe SVG) : la carte graphique s'en charge seule,
-   sans redessiner le renard à chaque image */
-.renard svg {
-  transform-origin: 50% 85%;
-  animation: souffle 4.5s ease-in-out infinite;
-  will-change: transform;
-}
-
-@keyframes souffle {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.03, 1.045);
-  }
-}
+/* Le renard reste immobile : il ne bouge qu'au survol et au clic (rien ne tourne en continu). */
 
 /* Au survol : les oreilles frétillent, la queue s'agite */
 .renard .oreille,
@@ -1723,40 +1707,6 @@ kbd {
 
 .accueil.partie .accueil-lettre {
   display: none;
-}
-
-/* ===================== Écran de repos ===================== */
-.veille {
-  position: fixed;
-  inset: 0;
-  z-index: 200;
-  background: #000;
-  animation: apparition 1.2s ease;
-  cursor: none;
-}
-
-.veille-renard {
-  position: absolute;
-  left: 40%;
-  top: 40%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  transition: left 9s ease-in-out, top 9s ease-in-out;
-}
-
-.veille-renard p {
-  margin: 0;
-  font-family: Georgia, Constantia, serif;
-  font-style: italic;
-  font-size: 15px;
-  color: #6f6359;
-}
-
-.veille-renard svg {
-  animation: souffle 4.5s ease-in-out infinite;
-  transform-origin: 50% 85%;
 }
 
 /* ===================== Nuit OLED ===================== */
@@ -5427,91 +5377,9 @@ body.oled .retro-photo {
 }
 
 /* ===================== Refuge en arrière-plan : les boucles se mettent en pause ===================== */
-body.au-repos .renard svg,
 body.au-repos .nuage .bulle > span,
 body.au-repos .sablier * {
   animation-play-state: paused !important;
-}
-
-/* ===================== Le jardin du renard, sur l'écran de repos ===================== */
-.veille-jardin {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(78vh, 86vw);
-  aspect-ratio: 1 / 1;
-  translate: -50% -50%;
-  transition: translate 9s ease-in-out;
-}
-
-.veille-jardin[hidden],
-.veille:not(.avec-jardin) .veille-jardin {
-  display: none;
-}
-
-/* Avec le jardin, le petit renard dessiné laisse la place ; la phrase reste, sous l'île */
-.veille.avec-jardin .veille-renard svg {
-  display: none;
-}
-
-.veille.avec-jardin .veille-renard {
-  left: 50% !important;
-  top: auto !important;
-  bottom: 7vh;
-  translate: -50% 0;
-  opacity: 0.8;
-}
-
-.veille-jardin .jardin-scene {
-  position: absolute;
-  inset: 0;
-}
-
-.veille-jardin .jardin-toile {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  display: block;
-  opacity: 0;
-  transition: opacity 1.2s ease;
-}
-
-.veille-jardin .jardin-toile.pret {
-  opacity: 1;
-}
-
-.veille-jardin .jardin-etoiles,
-.veille-jardin .jardin-voile,
-.veille-jardin .jardin-statut {
-  display: none;
-}
-
-.veille-jardin .jardin-zzz {
-  position: absolute;
-  left: 0;
-  top: 0;
-  pointer-events: none;
-  font-family: Georgia, Constantia, serif;
-  font-style: italic;
-  font-size: 15px;
-  color: rgba(255, 240, 220, 0.75);
-  opacity: 0;
-  transition: opacity 0.6s ease;
-}
-
-.veille-jardin .jardin-zzz span {
-  position: absolute;
-  animation: jardin-zzz 3.2s linear infinite;
-}
-
-.veille-jardin .jardin-zzz span:nth-child(2) { animation-delay: 1.06s; }
-.veille-jardin .jardin-zzz span:nth-child(3) { animation-delay: 2.13s; }
-
-@keyframes jardin-zzz {
-  0% { transform: translate(0, 0) scale(0.7); opacity: 0; }
-  20% { opacity: 1; }
-  100% { transform: translate(14px, -36px) scale(1.1); opacity: 0; }
 }
 
 /* Réglages : la petite ligne « à propos », tout en bas */
@@ -5731,4 +5599,87 @@ body.oled .visite.sans-cible .visite-fond {
 .lien-aide:focus-visible {
   outline: 2px solid rgba(217, 119, 74, 0.6);
   outline-offset: 2px;
+}
+
+/* ===================== Ctrl + H : la touche pudeur (tout se floute) ===================== */
+/* Un seul voile au-dessus de tout (sauf la barre de titre) floute ce qu'il y a derrière.
+   Rien n'est animé en continu : le flou est calculé une fois, puis l'écran reste au repos. */
+.voile-pudeur {
+  position: fixed;
+  inset: 32px 0 0 0;
+  z-index: 190;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 28px;
+  background: rgba(246, 239, 228, 0.35);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  animation: apparition 0.15s var(--ease-out);
+}
+
+.voile-pudeur[hidden] {
+  display: none;
+}
+
+.voile-pudeur p {
+  margin: 0;
+  font-family: Georgia, Constantia, serif;
+  font-style: italic;
+  font-size: 14px;
+  color: var(--encre);
+  opacity: 0.55;
+}
+
+body.oled .voile-pudeur {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+body.oled .voile-pudeur p {
+  color: #b9aa9b;
+}
+
+/* ===================== Panneaux qui glissent (sans recalculer la page à chaque image) ===================== */
+/* La largeur des panneaux change d'un coup (un seul recalcul) ; c'est main.js (glisserEnDouceur)
+   qui fait ensuite glisser l'intérieur des panneaux, la page, le renard… avec de simples déplacements,
+   que la carte graphique gère seule. */
+.panneau,
+.panneau-gauche,
+body.repli-doux .panneau,
+body.repli-doux .panneau-gauche {
+  transition: none;
+}
+
+/* L'intérieur garde toujours sa largeur : fermé, il attend juste hors de l'écran. */
+.panneau-interieur {
+  inset: 0 auto 0 0;
+  width: 280px;
+}
+
+.panneau-gauche .panneau-interieur {
+  left: auto;
+  right: 0;
+}
+
+.cadre {
+  overflow-x: clip;
+}
+
+body .renard,
+body .patte,
+body .reglages {
+  transition: opacity 0.3s ease;
+}
+
+.accueil {
+  transition: background-color 1s ease;
+}
+
+.compteur-mots {
+  transition: none;
+}
+
+.fenetre-souvenir {
+  transition: opacity 0.25s ease;
 }

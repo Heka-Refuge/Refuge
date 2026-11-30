@@ -28,7 +28,9 @@
   },
   "bundle": {
     "active": true,
-    "targets": "all",
+    "targets": [
+      "nsis"
+    ],
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -36,10 +38,18 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "publisher": "Bryan",
-    "copyright": "© 2026 Bryan",
+    "publisher": "Héka",
+    "copyright": "© 2026 Héka",
     "category": "Productivity",
     "shortDescription": "Un journal intime doux et léger, pour écrire chaque jour.",
-    "longDescription": "Refuge est un journal intime pour Windows : une page par jour, enregistrée toute seule, et un petit renard qui veille. Tout reste sur ton ordinateur."
+    "longDescription": "Refuge est un journal intime pour Windows : une page par jour, enregistrée toute seule, et un petit renard qui veille. Tout reste sur ton ordinateur.",
+    "windows": {
+      "nsis": {
+        "languages": [
+          "French"
+        ],
+        "installMode": "currentUser"
+      }
+    }
   }
 }

@@ -325,10 +325,6 @@
           <input id="option-oled" type="checkbox" />
           <span>Nuit OLED (noir profond)</span>
         </label>
-        <label class="case">
-          <input id="option-veille" type="checkbox" />
-          <span>Écran de repos après 3 minutes sans bouger, avec le jardin du renard</span>
-        </label>
       </section>
       <section class="bloc">
         <h3 class="bloc-titre">Sons doux</h3>
@@ -368,7 +364,7 @@
           <dt><kbd>Ctrl</kbd> <kbd>F</kbd></dt><dd>chercher dans mon journal</dd>
           <dt><kbd>Ctrl</kbd> <kbd>M</kbd></dt><dd>surligner (retrouvé dans le bilan du mois)</dd>
           <dt><kbd>Ctrl</kbd> <kbd>Z</kbd> · <kbd>Y</kbd></dt><dd>revenir en arrière, refaire</dd>
-          <dt><kbd>Ctrl</kbd> <kbd>H</kbd></dt><dd>écran de repos, pour cacher ma page</dd>
+          <dt><kbd>Ctrl</kbd> <kbd>H</kbd></dt><dd>flouter ma page d'un coup (pour la cacher)</dd>
           <dt><kbd>F11</kbd></dt><dd>plein écran</dd>
           <dt><kbd>Win</kbd> <kbd>H</kbd></dt><dd>dicter au lieu d'écrire</dd>
           <dt>Clic droit</dt><dd>sur une catégorie : version petite ou grande</dd>
@@ -629,24 +625,8 @@
       </div>
     </div>
 
-    <div class="veille" id="veille" hidden>
-      <div class="veille-jardin" id="veille-jardin" aria-hidden="true"></div>
-      <div class="veille-renard" id="veille-renard">
-        <svg viewBox="0 0 200 200" width="120" height="120" aria-hidden="true">
-          <circle cx="156" cy="40" r="3" fill="#F2C49B" /><circle cx="40" cy="48" r="2" fill="#F2C49B" /><circle cx="168" cy="72" r="2" fill="#F2C49B" />
-          <ellipse cx="100" cy="132" rx="64" ry="42" fill="#C2552A" />
-          <path d="M66 92 C62 70 66 52 74 44 C86 54 96 70 98 84 Z" fill="#E0703A" />
-          <path d="M134 92 C138 70 134 52 126 44 C114 54 104 70 102 84 Z" fill="#E0703A" />
-          <path d="M100 70 C124 70 142 84 146 104 C150 124 132 140 100 146 C68 140 50 124 54 104 C58 84 76 70 100 70 Z" fill="#E0703A" />
-          <path d="M54 106 C64 112 80 116 92 128 L100 136 L108 128 C120 116 136 112 146 106 C148 126 130 142 100 147 C70 142 52 126 54 106 Z" fill="#FFF1DF" />
-          <path d="M164 120 C184 152 162 184 112 186 C76 188 44 174 38 154 C34 142 44 134 54 140 C70 158 100 166 128 160 C150 154 162 140 164 120 Z" fill="#E0703A" />
-          <path d="M38 154 C34 142 44 134 54 140 C62 148 70 154 80 158 C70 168 50 168 38 154 Z" fill="#FFF1DF" />
-          <path d="M72 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round" />
-          <path d="M112 104 q8 7 16 0" stroke="#3A2A2A" stroke-width="4" fill="none" stroke-linecap="round" />
-          <ellipse cx="100" cy="126" rx="6" ry="4.5" fill="#3A2A2A" />
-        </svg>
-        <p>Le refuge veille.</p>
-      </div>
+    <div class="voile-pudeur" id="voile-pudeur" hidden>
+      <p>Ctrl + H, ou un clic, pour revenir.</p>
     </div>
 
     <div class="au-revoir" id="au-revoir" aria-live="polite">
